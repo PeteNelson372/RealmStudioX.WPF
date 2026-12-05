@@ -1,7 +1,10 @@
-﻿using RealmStudioShapeRenderingLib;
+﻿using Emgu.CV;
+using Emgu.CV.Reg;
+using RealmStudioShapeRenderingLib;
 using RealmStudioX.Core;
 using RealmStudioX.Infrastructure;
 using RealmStudioX.WorldGeneration.LandformGeneration;
+using RealmStudioX.WorldGeneration.LandformGeneration.IslandGeneration;
 using RealmStudioX.WPF.Editor;
 using RealmStudioX.WPF.Editor.UserInterface;
 using RealmStudioX.WPF.ViewModels.Controls;
@@ -129,7 +132,7 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             }
         }
 
-        private GeneratedLandformType _selectedLandformType = GeneratedLandformType.NotSet;
+        private GeneratedLandformType _selectedLandformType = GeneratedLandformType.Island;
         
         public GeneratedLandformType SelectedLandformType
         {
@@ -454,30 +457,134 @@ namespace RealmStudioX.WPF.ViewModels.Panels
 
         public ICommand GenerateLandformsCommand => new RelayCommand(() =>
         {
-            if (!MainViewModel.Editor.SelectionService!.SelectedArea.IsEmpty)
+
+
+            var options = new LandformGenerationOptions();
+
+            SKRect selectionBounds =
+                MainViewModel.Editor.SelectionService!.SelectedArea;
+
+            if (selectionBounds.IsEmpty)
+                return;
+
+            try
             {
-                LandformGenerationDialog dlg = new(MainViewModel.Editor,
-                    MainViewModel.Editor.Scene!.Map,
-                    MainViewModel.SelectionService.SelectedArea);
-
-                bool? result = dlg.ShowDialog();
-
-                if (result == true)
+                switch (SelectedLandformType)
                 {
-                    LandformGenerationResult? generationResult = dlg.Result;
+                    case GeneratedLandformType.Archipelago:
 
-                    if (generationResult != null)
-                    {
-                        // build the landform and add it to the landform layer
-                        Landform lf = new()
-                        {
-                            
-                        };
-                    }
+                        break;
+                    case GeneratedLandformType.Atoll:
+
+                        break;
+
+                    case GeneratedLandformType.Continent:
+                        break;
+
+                    case GeneratedLandformType.Island:
+
+                        LandformGenerationResult generationResult = IslandGeometryGenerator.Generate(
+                            selectionBounds,
+                            options);
+
+                        CreateLandformFromGenerationResult(generationResult);
+
+                        break;
+
+                    case GeneratedLandformType.World:
+
+                        break;
+                    default:
+                        throw new InvalidOperationException(
+                            "Unsupported landform generation type: " + SelectedLandformType);
                 }
             }
+            catch (Exception ex)
+            {
+                MessageDialog dlg = MessageDialogFactory.ErrorDialog(
+                    "Error Generating Landforms",
+                    "An error occurred while generating landforms: " + ex.Message);
 
+                dlg.ShowDialog();
+            }
         });
+
+        private void CreateLandformFromGenerationResult(LandformGenerationResult generationResult)
+        {
+            if (_editor.CommandService == null)
+            {
+                throw new InvalidOperationException(
+                    "The editor command service is not available.");
+            }
+
+            RealmStudioMap map = _editor.Scene!.Map;
+            
+            MapLayer landformLayer = MapBuilder.GetMapLayerByIndex(map, MapBuilder.LANDFORMLAYER);
+            
+            Landform lf = new();
+
+            // Apply the current landform settings here.
+            // Copy the generated geometry into the Landform.
+            lf.ReplaceGeometry(generationResult.Geometry);
+            
+            // Rebuild its perimeter.
+            lf.FinalizeShapeGeometry(map);
+            
+            // Resolve assets and invalidate cached rendering.
+            lf.ResolveAssets(_assetManager);
+            
+            ApplyCurrentSettings(lf);
+            
+            lf.InvalidateRenderCache();
+            
+            // Register the new landform with the undo command.
+            var command = new Cmd_ModifyLandforms(landformLayer);
+
+            command.RegisterNewLandform(lf);
+
+            LandformPanelViewModel.MergeOverlappingLandforms(lf, command, landformLayer);
+
+            // Execute through the editor's command service.
+            _editor.CommandService.ActiveCommands.Execute(command);
+        }
+
+        private void ApplyCurrentSettings(Landform landform)
+        {
+            string hatchTextureId =
+                _assetManager.GetByName(
+                    AssetType.HatchTexture,
+                    "Random Hatch")[0].Id;
+
+            string dashTextureId =
+                _assetManager.GetByName(
+                    AssetType.HatchTexture,
+                    "Watercolor Dashes")[0].Id;
+
+            landform.Shading = new LandformShadingSettings
+            {
+                UseTextureBackground = TextureFill,
+                LandformBackgroundColor = LandformBackgroundColor.ToSKColor(),
+                LandformOutlineColor = LandformOutlineColor.ToSKColor(),
+                LandformTextureId = TextureBrowser.SelectedAssetId,
+                LandformTextureScale = 1.0f,
+                LandformTextureMirror = false,
+                LandformOutlineWidth = LandformOutlineWidth,
+                LandShadingDepth = LandformShadingDepth
+            };
+
+            landform.Coastline = new CoastlineSettings
+            {
+                CoastlineStyle = SelectedCoastlineStyle,
+                EffectDistance = CoastlineEffectDistance,
+                CoastlineColor = CoastlineColor.ToSKColor(),
+                HatchTextureId = hatchTextureId,
+                DashTextureId = dashTextureId
+            };
+
+            landform.ResolveAssets(_assetManager);
+            landform.InvalidateRenderCache();
+        }
+
 
         // paint
         public ICommand PaintBrushCommand => new RelayCommand(() =>

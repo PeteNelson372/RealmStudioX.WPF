@@ -295,9 +295,6 @@
     <Compile Update="Views\Dialogs\ApplicationPreferencesDialog.xaml.cs">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Update="Views\Dialogs\LandformGenerationDialog.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Update="Views\Dialogs\HeightMapDXModelViewer.xaml.cs">
       <SubType>Code</SubType>
     </Compile>

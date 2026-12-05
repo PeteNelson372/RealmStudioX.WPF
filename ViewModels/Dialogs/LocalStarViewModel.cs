@@ -23,19 +23,19 @@ namespace RealmStudioX.WPF.ViewModels.Dialogs
         GasGiantViewModel gasGiantModel,
         TerrestrialPlanetViewModel terrestrialPlanetModel) : ViewModelBase
     {
-        private WorldGlobeViewer _globeViewer = globeViewer;
+        private readonly WorldGlobeViewer _globeViewer = globeViewer;
 
-        private BlackHoleViewModel _blackHoleModel = blackHoleModel;
+        private readonly BlackHoleViewModel _blackHoleModel = blackHoleModel;
 
-        private NebulaViewModel _nebulaModel = nebulaModel;
+        private readonly NebulaViewModel _nebulaModel = nebulaModel;
 
-        private CoronaViewModel _coronaModel = coronaModel;
+        private readonly CoronaViewModel _coronaModel = coronaModel;
 
-        private SunViewModel _sunModel = sunModel;
+        private readonly SunViewModel _sunModel = sunModel;
 
-        private GasGiantViewModel _gasGiantModel = gasGiantModel;
+        private readonly GasGiantViewModel _gasGiantModel = gasGiantModel;
 
-        private TerrestrialPlanetViewModel _terrestrialPlanetModel = terrestrialPlanetModel;
+        private readonly TerrestrialPlanetViewModel _terrestrialPlanetModel = terrestrialPlanetModel;
 
         public IReadOnlyList<CelestialBodyType> LocalStarTypes { get; } =
             [
