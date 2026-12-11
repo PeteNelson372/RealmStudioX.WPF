@@ -96,7 +96,7 @@ namespace RealmStudioX.WPF.Editor.Tools
                 {
                     _activeLandform.EndStroke();
 
-                    LandformPanelViewModel.MergeOverlappingLandforms(_activeLandform, _activeModifyCommand, landLayer);
+                    LandformPanelViewModel.MergeOverlappingLandforms(_activeModifyCommand, landLayer);
 
                     _activeLandform.EndInteractive();
 
@@ -108,9 +108,6 @@ namespace RealmStudioX.WPF.Editor.Tools
                     foreach (var lf in _modifiedLandforms)
                     {
                         lf.EndInteractive();
-
-                        //var simplified = RealmStudioShapeRenderingLib.Utilities.SimplifyPath(lf.HitPath);
-                        //lf.ReplaceGeometry(simplified);
 
                         landLayer.InvalidateTiles(lf.Bounds);
                         landDrawingLayer.InvalidateTiles(lf.Bounds);

@@ -4,10 +4,15 @@ using RealmStudioShapeRenderingLib;
 using RealmStudioX.Core;
 using RealmStudioX.Infrastructure;
 using RealmStudioX.WorldGeneration.LandformGeneration;
+using RealmStudioX.WorldGeneration.LandformGeneration.ArchipelagoGeneration;
+using RealmStudioX.WorldGeneration.LandformGeneration.AtollGeneration;
+using RealmStudioX.WorldGeneration.LandformGeneration.ContinentGeneration;
 using RealmStudioX.WorldGeneration.LandformGeneration.IslandGeneration;
+using RealmStudioX.WorldGeneration.WorldGeneration;
 using RealmStudioX.WPF.Editor;
 using RealmStudioX.WPF.Editor.UserInterface;
 using RealmStudioX.WPF.ViewModels.Controls;
+using RealmStudioX.WPF.ViewModels.Dialogs;
 using RealmStudioX.WPF.ViewModels.Infrastructure;
 using RealmStudioX.WPF.ViewModels.Main;
 using RealmStudioX.WPF.ViewModels.Painting;
@@ -21,6 +26,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
+using Cursors = System.Windows.Input.Cursors;
 
 namespace RealmStudioX.WPF.ViewModels.Panels
 {
@@ -457,43 +463,122 @@ namespace RealmStudioX.WPF.ViewModels.Panels
 
         public ICommand GenerateLandformsCommand => new RelayCommand(() =>
         {
-
-
             var options = new LandformGenerationOptions();
 
-            SKRect selectionBounds =
-                MainViewModel.Editor.SelectionService!.SelectedArea;
+            SKRect selectionBounds = MainViewModel.Editor.SelectionService!.SelectedArea;
 
-            if (selectionBounds.IsEmpty)
+            if (SelectedLandformType != GeneratedLandformType.World && selectionBounds.IsEmpty)
+            {
                 return;
+            }
 
             try
             {
                 switch (SelectedLandformType)
                 {
                     case GeneratedLandformType.Archipelago:
+                        {
+                            Mouse.OverrideCursor = Cursors.Wait;
 
+                            LandformGroupGenerationResult result =
+                                ArchipelagoGenerator.Generate(selectionBounds, options);
+
+                            CreateLandformsFromGroupGenerationResult(result);
+                        }
                         break;
                     case GeneratedLandformType.Atoll:
+                        {
+                            Mouse.OverrideCursor = Cursors.Wait;
 
+                            LandformGroupGenerationResult result =
+                                AtollGenerator.Generate(selectionBounds, options);
+
+                            CreateLandformsFromGroupGenerationResult(result);
+                        }
                         break;
 
                     case GeneratedLandformType.Continent:
+                        {
+                            Mouse.OverrideCursor = Cursors.Wait;
+
+                            LandformGroupGenerationResult result =
+                                ContinentGeometryGenerator.Generate(selectionBounds, options);
+
+                            CreateLandformsFromGroupGenerationResult(result);
+                        }
                         break;
 
                     case GeneratedLandformType.Island:
+                        {
+                            Mouse.OverrideCursor = Cursors.Wait;
 
-                        LandformGenerationResult generationResult = IslandGeometryGenerator.Generate(
-                            selectionBounds,
-                            options);
+                            LandformGenerationResult generationResult = IslandGeometryGenerator.Generate(
+                                selectionBounds,
+                                options);
 
-                        CreateLandformFromGenerationResult(generationResult);
-
+                            CreateLandformFromGenerationResult(generationResult);
+                        }
                         break;
 
                     case GeneratedLandformType.World:
+                        {
+                            MapLayer landformLayer = MapBuilder.GetMapLayerByIndex(
+                                _editor.Scene!.Map,
+                                MapBuilder.LANDFORMLAYER);
 
-                        break;
+                            MapLayer workLayer = MapBuilder.GetMapLayerByIndex(
+                                _editor.Scene.Map,
+                                MapBuilder.WORKLAYER);
+
+                            if (landformLayer.Shapes.Count > 0)
+                            {
+                                MessageDialog confirmationDialog =
+                                    MessageDialogFactory.ConfirmationDialog(
+                                        "World Generation",
+                                        "World generation alters the entire map. Existing landforms may be " +
+                                        "modified, merged, or replaced. Continue?");
+
+                                confirmationDialog.ShowDialog();
+
+                                switch (((MessageDialogViewModel)confirmationDialog.DataContext).Result)
+                                {
+                                    case MessageDialogResult.Yes:
+                                        break;
+
+                                    case MessageDialogResult.No:
+                                        return;
+                                }
+                            }
+
+                            WorldGenerationDialog worldDlg = new();
+
+                            bool? dialogResult = worldDlg.ShowDialog();
+
+                            if (dialogResult != true || worldDlg.Result == null)
+                                return;
+
+                            Mouse.OverrideCursor = Cursors.Wait;
+
+                            WorldGenerationSettings settings = worldDlg.Result;
+
+                            SKRect mapBounds = new(
+                                0f,
+                                0f,
+                                _editor.Scene!.Map.MapWidth,
+                                _editor.Scene.Map.MapHeight);
+
+                            using WorldGenerationResult generationResult =
+                                WorldGenerator.Generate(mapBounds, settings);
+
+                            // Draw debug rectangles on the work layer to visualize the generated world features,
+                            // and output debug information to the debug console.
+                            // DrawDebugRectanglesOnWorkLayer(mapBounds, generationResult);
+
+                            // Convert generated geometry into normal Landform objects.
+                            CreateLandformsFromWorldGenerationResult(generationResult);
+
+                            break;
+                        }
                     default:
                         throw new InvalidOperationException(
                             "Unsupported landform generation type: " + SelectedLandformType);
@@ -501,13 +586,59 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             }
             catch (Exception ex)
             {
+                Mouse.OverrideCursor = null;
+
                 MessageDialog dlg = MessageDialogFactory.ErrorDialog(
                     "Error Generating Landforms",
                     "An error occurred while generating landforms: " + ex.Message);
 
                 dlg.ShowDialog();
             }
+            finally
+            {
+                Mouse.OverrideCursor = null;
+            }
         });
+
+        private void DrawDebugRectanglesOnWorkLayer(SKRect mapBounds, WorldGenerationResult generationResult)
+        {
+            System.Diagnostics.Debug.WriteLine(
+                $"World generation seed: {generationResult.Seed}");
+
+            System.Diagnostics.Debug.WriteLine(
+                $"Generated landforms: {generationResult.Landforms.Count}");
+
+            float landCoverage = LandAreaEstimator.EstimateCoverage(
+                mapBounds,
+                generationResult.Landforms);
+
+            System.Diagnostics.Debug.WriteLine(
+                $"Land coverage: {landCoverage:P1}");
+
+            System.Diagnostics.Debug.WriteLine(
+                $"Ocean coverage: {1f - landCoverage:P1}");
+
+            MapLayer workLayer = MapBuilder.GetMapLayerByIndex(
+                _editor.Scene!.Map,
+                MapBuilder.WORKLAYER);
+            
+            workLayer.Clear();
+            workLayer.Drawable = true;
+
+            foreach (WorldFeatureRectangle feature in generationResult.FeatureRectangles)
+            {
+                SKRect bounds = feature.Bounds;
+                DrawnRectangle drawnRectangle = new()
+                {
+                    TopLeft = new SKPoint(bounds.Left, bounds.Top),
+                    BottomRight = new SKPoint(bounds.Right, bounds.Bottom),
+                    FillType = DrawingFillType.None,
+                    RectangleColor = SKColors.Red,
+                    Bounds = bounds
+                };
+                workLayer.Add(drawnRectangle);
+            }
+        }
 
         private void CreateLandformFromGenerationResult(LandformGenerationResult generationResult)
         {
@@ -542,10 +673,94 @@ namespace RealmStudioX.WPF.ViewModels.Panels
 
             command.RegisterNewLandform(lf);
 
-            LandformPanelViewModel.MergeOverlappingLandforms(lf, command, landformLayer);
+            //LandformPanelViewModel.MergeOverlappingLandforms(command, landformLayer);
 
             // Execute through the editor's command service.
             _editor.CommandService.ActiveCommands.Execute(command);
+
+            generationResult.Dispose();
+        }
+
+        private void CreateLandformsFromGroupGenerationResult(
+            LandformGroupGenerationResult generationResult)
+        {
+            if (_editor.CommandService == null)
+            {
+                throw new InvalidOperationException(
+                    "The editor command service is not available.");
+            }
+
+            RealmStudioMap map = _editor.Scene!.Map;
+
+            MapLayer landformLayer =
+                MapBuilder.GetMapLayerByIndex(
+                    map,
+                    MapBuilder.LANDFORMLAYER);
+
+
+            var command = new Cmd_ModifyLandforms(landformLayer);
+
+            foreach (LandformGenerationResult result
+                     in generationResult.Landforms)
+            {
+                Landform lf = new();
+
+                lf.ReplaceGeometry(result.Geometry);
+                lf.FinalizeShapeGeometry(map);
+
+                ApplyCurrentSettings(lf);
+
+                command.RegisterNewLandform(lf);
+            }
+
+            // merge pass to ensure that any overlapping landforms are merged into a single landform.
+
+            LandformPanelViewModel.MergeOverlappingLandforms(command, landformLayer);
+
+            _editor.CommandService.ActiveCommands.Execute(command);
+
+            generationResult.Dispose();
+        }
+
+        private void CreateLandformsFromWorldGenerationResult(
+            WorldGenerationResult generationResult)
+        {
+            if (_editor.CommandService == null)
+            {
+                throw new InvalidOperationException(
+                    "The editor command service is not available.");
+            }
+
+            RealmStudioMap map = _editor.Scene!.Map;
+
+            MapLayer landformLayer =
+                MapBuilder.GetMapLayerByIndex(
+                    map,
+                    MapBuilder.LANDFORMLAYER);
+
+
+            var command = new Cmd_ModifyLandforms(landformLayer);
+
+            foreach (LandformGenerationResult result
+                     in generationResult.Landforms)
+            {
+                Landform lf = new();
+
+                lf.ReplaceGeometry(result.Geometry);
+                lf.FinalizeShapeGeometry(map);
+
+                ApplyCurrentSettings(lf);
+
+                command.RegisterNewLandform(lf);
+            }
+
+            // merge pass to ensure that any overlapping landforms are merged into a single landform.
+
+            LandformPanelViewModel.MergeOverlappingLandforms(command, landformLayer);
+
+            _editor.CommandService.ActiveCommands.Execute(command);
+
+            generationResult.Dispose();
         }
 
         private void ApplyCurrentSettings(Landform landform)
@@ -618,93 +833,228 @@ namespace RealmStudioX.WPF.ViewModels.Panels
         // Merging/splitting landforms
         // -------------------------------------------------
 
-        public static void MergeOverlappingLandforms(Landform active, Cmd_ModifyLandforms modifyCommand, MapLayer layer)
+        public static void MergeOverlappingLandforms(
+            Cmd_ModifyLandforms modifyCommand,
+            MapLayer layer)
         {
-            if (active == null
-                || active.HitPath == null
-                || active.HitPath.PointCount == 0
-                || modifyCommand == null)
-            {
+            ArgumentNullException.ThrowIfNull(modifyCommand);
+            ArgumentNullException.ThrowIfNull(layer);
+
+            // The generated landforms are the seeds of the consolidation.
+            var group = new HashSet<Landform>(
+                modifyCommand.NewLandforms.Where(IsUsableLandform));
+
+            if (group.Count == 0)
                 return;
-            }
 
-            SKPath unionPath = new(active.HitPath)
+            // Expand the group to include existing landforms connected to
+            // the generated group by one or more overlaps.
+            bool groupExpanded;
+
+            do
             {
-                FillType = SKPathFillType.EvenOdd
-            };
+                groupExpanded = false;
 
-            var toMerge = new List<Landform>();
-
-            foreach (var shape in layer.Shapes)
-            {
-                if (shape is not Landform existing)
-                    continue;
-
-                if (existing == active)
-                    continue;
-
-                if (!existing.Bounds.IntersectsWith(active.Bounds))
-                    continue;
-
-                using SKPath existingInput = new(existing.HitPath)
+                foreach (var shape in layer.Shapes)
                 {
-                    FillType = SKPathFillType.EvenOdd
-                };
+                    if (shape is not Landform candidate)
+                        continue;
 
-                using SKPath activeInput = new(active.HitPath)
-                {
-                    FillType = SKPathFillType.EvenOdd
-                };
+                    if (group.Contains(candidate) ||
+                        modifyCommand.IsRemoved(candidate) ||
+                        !IsUsableLandform(candidate))
+                    {
+                        continue;
+                    }
 
-                using SKPath intersection = new();
-
-                bool intersectionSucceeded =
-                    existing.HitPath.Op(
-                        active.HitPath,
-                        SKPathOp.Intersect,
-                        intersection);
-
-                bool overlaps;
-
-                if (intersectionSucceeded)
-                {
-                    // A successful, empty intersection means there is no
-                    // filled-area overlap.
-                    overlaps = !intersection.IsEmpty;
+                    if (group.Any(member => PathsOverlap(
+                            member.HitPath,
+                            candidate.HitPath)))
+                    {
+                        group.Add(candidate);
+                        groupExpanded = true;
+                    }
                 }
-                else
-                {
-                    // PathOps failed, so use a raster-based overlap test.
-                    overlaps = RasterPathsOverlap(
-                        existing.HitPath,
-                        active.HitPath);
-                }
-
-                if (!overlaps)
-                    continue;
-
-                toMerge.Add(existing);
             }
+            while (groupExpanded);
 
-            foreach (var existing in toMerge)
+            // Consolidate all overlapping pairs in the connected group.
+            // Restart after every merge because the survivor's geometry changes.
+            var workingSet = group.ToList();
+
+            bool merged;
+
+            do
             {
-                modifyCommand.CaptureBefore(existing);
-                modifyCommand.RegisterRemovedLandform(existing);
+                merged = false;
 
-                var newUnion = unionPath.Op(existing.HitPath, SKPathOp.Union);
-
-                unionPath.Dispose();
-                unionPath = new(newUnion)
+                for (int i = 0; i < workingSet.Count && !merged; i++)
                 {
-                    FillType = SKPathFillType.EvenOdd
-                };
+                    Landform first = workingSet[i];
+
+                    if (!IsUsableLandform(first))
+                        continue;
+
+                    for (int j = i + 1; j < workingSet.Count; j++)
+                    {
+                        Landform second = workingSet[j];
+
+                        if (!IsUsableLandform(second))
+                            continue;
+
+                        if (!PathsOverlap(first.HitPath, second.HitPath))
+                            continue;
+
+                        Landform survivor = ChooseSurvivor(first, second);
+                        Landform absorbed = survivor == first ? second : first;
+
+                        using SKPath? unionPath =
+                            survivor.HitPath.Op(
+                                absorbed.HitPath,
+                                SKPathOp.Union);
+
+                        if (unionPath == null || unionPath.IsEmpty)
+                            continue;
+
+                        // Existing survivors need their original state captured
+                        // before their geometry is changed.
+                        if (!modifyCommand.IsNew(survivor))
+                            modifyCommand.CaptureBefore(survivor);
+
+                        survivor.RestoreGeometry(unionPath);
+                        survivor.InvalidateRenderCache();
+
+                        modifyCommand.RegisterRemovedLandform(absorbed);
+
+                        workingSet.Remove(absorbed);
+
+                        merged = true;
+                        break;
+                    }
+                }
+            }
+            while (merged);
+        }
+
+        private static bool IsUsableLandform(Landform landform)
+        {
+            return landform.HitPath != null &&
+                   !landform.HitPath.IsEmpty &&
+                   landform.HitPath.PointCount > 0;
+        }
+
+        private static bool PathsOverlap(SKPath firstPath, SKPath secondPath)
+        {
+            if (firstPath.IsEmpty || secondPath.IsEmpty)
+                return false;
+
+            if (!firstPath.Bounds.IntersectsWith(secondPath.Bounds))
+                return false;
+
+            using SKPath intersection = new();
+
+            bool succeeded = firstPath.Op(
+                secondPath,
+                SKPathOp.Intersect,
+                intersection);
+
+            if (!succeeded)
+            {
+                succeeded = secondPath.Op(
+                    firstPath,
+                    SKPathOp.Intersect,
+                    intersection);
             }
 
-            active.RestoreGeometry(unionPath);
+            if (succeeded && !intersection.IsEmpty)
+                return true;
 
-            unionPath.Dispose();
+            // Try the raster test whenever PathOps doesn't find an intersection.
+            return RasterPathsOverlap(firstPath, secondPath);
+        }
 
-            active.InvalidateRenderCache();
+        private static Landform ChooseSurvivor(Landform first, Landform second)
+        {
+            bool firstHasDescription =
+                !string.IsNullOrWhiteSpace(first.LandformName) ||
+                !string.IsNullOrWhiteSpace(first.LandformDescription);
+
+            bool secondHasDescription =
+                !string.IsNullOrWhiteSpace(second.LandformName) ||
+                !string.IsNullOrWhiteSpace(second.LandformDescription);
+
+            // Prefer the landform that already has descriptive information.
+            if (firstHasDescription != secondHasDescription)
+                return firstHasDescription ? first : second;
+
+            // If both or neither have descriptive information, retain
+            // the landform with the larger filled geometry.
+            double firstArea = EstimateFilledArea(first.HitPath);
+            double secondArea = EstimateFilledArea(second.HitPath);
+
+            return firstArea >= secondArea ? first : second;
+        }
+
+        private static double EstimateFilledArea(SKPath path)
+        {
+            if (path.IsEmpty)
+                return 0.0;
+
+            SKRect bounds = path.Bounds;
+
+            if (bounds.Width <= 0f || bounds.Height <= 0f)
+                return 0.0;
+
+            const int maximumDimension = 256;
+
+            float scale = maximumDimension /
+                Math.Max(bounds.Width, bounds.Height);
+
+            int width = Math.Max(
+                1,
+                (int)MathF.Ceiling(bounds.Width * scale));
+
+            int height = Math.Max(
+                1,
+                (int)MathF.Ceiling(bounds.Height * scale));
+
+            using SKBitmap bitmap = new(
+                new SKImageInfo(
+                    width,
+                    height,
+                    SKColorType.Gray8,
+                    SKAlphaType.Opaque));
+
+            using (SKCanvas canvas = new(bitmap))
+            using (SKPaint paint = new())
+            {
+                canvas.Clear(SKColors.Black);
+
+                // Scale first, then translate, so the path bounds map
+                // to the local bitmap coordinates.
+                canvas.Scale(scale);
+                canvas.Translate(-bounds.Left, -bounds.Top);
+
+                paint.Color = SKColors.White;
+                paint.Style = SKPaintStyle.Fill;
+                paint.IsAntialias = false;
+
+                canvas.DrawPath(path, paint);
+                canvas.Flush();
+            }
+
+            long filledPixels = 0;
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    if (bitmap.GetPixel(x, y).Red > 0)
+                        filledPixels++;
+                }
+            }
+
+            return filledPixels / ((double)scale * scale);
         }
 
         private static bool RasterPathsOverlap(SKPath firstPath, SKPath secondPath)

@@ -379,7 +379,7 @@ namespace RealmStudioX.WPF.ViewModels.Panels
 
                     _editor.Scene!.MarkLandClipPathModified();
 
-                    LandformPanelViewModel.MergeOverlappingLandforms(lf, modifyLandformsCommand, landformLayer);
+                    LandformPanelViewModel.MergeOverlappingLandforms(modifyLandformsCommand, landformLayer);
 
                     modifyLandformsCommand.RegisterNewLandform(lf);
                     modifyLandformsCommand?.CaptureBefore(lf);

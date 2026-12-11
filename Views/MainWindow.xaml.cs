@@ -384,6 +384,8 @@ namespace RealmStudioX.WPF
                 if (_editor.Scene == null)
                     return;
 
+                _skiaControl.Focus();
+
                 var screen = new SKPoint(e.X, e.Y);
 
                 var world = ViewModel.ScreenToWorld(screen);
@@ -560,10 +562,6 @@ namespace RealmStudioX.WPF
 
             _skiaControl.KeyDown += (s, e) =>
             {
-                Keyboard.ClearFocus();
-                _skiaControl!.Select();
-                _skiaControl.Focus();
-
                 _inputRouter.HandleKeyDown(KeyInterop.KeyFromVirtualKey((int)e.KeyCode),
                     KeyHandler.GetModifiers());
 

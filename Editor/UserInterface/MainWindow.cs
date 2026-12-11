@@ -1,6 +1,4 @@
-﻿using System.Windows;
-
-namespace RealmStudioX.WPF.Editor.UserInterface
+﻿namespace RealmStudioX.WPF.Editor.UserInterface
 {
     public abstract class RealmStudioMainWindow : RealmStudioWindow
     {

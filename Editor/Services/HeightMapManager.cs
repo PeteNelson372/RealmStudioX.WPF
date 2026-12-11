@@ -1,5 +1,4 @@
 ﻿using RealmStudioShapeRenderingLib;
-using RealmStudioX.WPF.ViewModels.Dialogs;
 using RealmStudioX.WPF.ViewModels.Panels;
 using SkiaSharp;
 using SkiaSharp.Views.WPF;
