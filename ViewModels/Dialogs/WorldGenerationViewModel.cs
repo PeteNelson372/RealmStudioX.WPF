@@ -8,6 +8,16 @@ namespace RealmStudioX.WPF.ViewModels.Dialogs;
 
 public sealed class WorldGenerationViewModel : ViewModelBase
 {
+    public enum OceanCoveragePreset
+    {
+        VeryLow = 25,
+        Low = 40,
+        Moderate = 55,
+        High = 70,
+        VeryHigh = 85
+    }
+
+
     private static readonly WorldGenerationPreset[] AvailablePresets =
     [
         WorldGenerationPreset.Temperate,
@@ -61,6 +71,75 @@ public sealed class WorldGenerationViewModel : ViewModelBase
             }
         }
     }
+
+
+    private OceanCoveragePreset _oceanCoveragePresetValue =
+        OceanCoveragePreset.Moderate;
+
+    public OceanCoveragePreset OceanCoveragePresetValue
+    {
+        get => _oceanCoveragePresetValue;
+        set
+        {
+            if (SetProperty(ref _oceanCoveragePresetValue, value))
+            {
+                OnPropertyChanged(nameof(IsOceanCoverageVeryLow));
+                OnPropertyChanged(nameof(IsOceanCoverageLow));
+                OnPropertyChanged(nameof(IsOceanCoverageModerate));
+                OnPropertyChanged(nameof(IsOceanCoverageHigh));
+                OnPropertyChanged(nameof(IsOceanCoverageVeryHigh));
+
+                OceanCoverage = value switch
+                {
+                    OceanCoveragePreset.VeryLow => 25.0,
+                    OceanCoveragePreset.Low => 40.0,
+                    OceanCoveragePreset.Moderate => 55.0,
+                    OceanCoveragePreset.High => 70.0,
+                    OceanCoveragePreset.VeryHigh => 85.0,
+                    _ => OceanCoverage
+                };
+            }
+        }
+    }
+
+    private void SetOceanCoveragePresetIfChecked(
+        bool isChecked,
+        OceanCoveragePreset preset)
+    {
+        if (isChecked)
+            OceanCoveragePresetValue = preset;
+    }
+
+    public bool IsOceanCoverageVeryLow
+    {
+        get => OceanCoveragePresetValue == OceanCoveragePreset.VeryLow;
+        set => SetOceanCoveragePresetIfChecked(value, OceanCoveragePreset.VeryLow);
+    }
+
+    public bool IsOceanCoverageLow
+    {
+        get => OceanCoveragePresetValue == OceanCoveragePreset.Low;
+        set => SetOceanCoveragePresetIfChecked(value, OceanCoveragePreset.Low);
+    }
+
+    public bool IsOceanCoverageModerate
+    {
+        get => OceanCoveragePresetValue == OceanCoveragePreset.Moderate;
+        set => SetOceanCoveragePresetIfChecked(value, OceanCoveragePreset.Moderate);
+    }
+
+    public bool IsOceanCoverageHigh
+    {
+        get => OceanCoveragePresetValue == OceanCoveragePreset.High;
+        set => SetOceanCoveragePresetIfChecked(value, OceanCoveragePreset.High);
+    }
+
+    public bool IsOceanCoverageVeryHigh
+    {
+        get => OceanCoveragePresetValue == OceanCoveragePreset.VeryHigh;
+        set => SetOceanCoveragePresetIfChecked(value, OceanCoveragePreset.VeryHigh);
+    }
+
 
     private double _oceanCoverage = 60.0;
     public double OceanCoverage
@@ -181,10 +260,10 @@ public sealed class WorldGenerationViewModel : ViewModelBase
             SelectedPreset = preset;
         }
 
-        OceanCoverage = Math.Clamp(
-            OceanCoverage + Random.Shared.NextDouble() * 16.0 - 8.0,
-            5.0,
-            95.0);
+        OceanCoveragePresetValue =
+            Enum.GetValues<OceanCoveragePreset>()[
+                Random.Shared.Next(
+                    Enum.GetValues<OceanCoveragePreset>().Length)];
 
         AverageSurfaceTemperature += Random.Shared.NextDouble() * 10.0 - 5.0;
 
@@ -210,6 +289,10 @@ public sealed class WorldGenerationViewModel : ViewModelBase
     private void NotifySettingsChanged()
     {
         OceanCoverage = _settings.OceanCoverage;
+
+        OceanCoveragePresetValue = (OceanCoveragePreset)
+            (int)OceanCoverage;
+
         AverageSurfaceTemperature = _settings.AverageSurfaceTemperature;
         GenerateNorthPolarIcecap = _settings.GenerateNorthPolarIcecap;
         GenerateSouthPolarIcecap = _settings.GenerateSouthPolarIcecap;

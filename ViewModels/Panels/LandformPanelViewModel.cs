@@ -1,6 +1,4 @@
-﻿using Emgu.CV;
-using Emgu.CV.Reg;
-using RealmStudioShapeRenderingLib;
+﻿using RealmStudioShapeRenderingLib;
 using RealmStudioX.Core;
 using RealmStudioX.Infrastructure;
 using RealmStudioX.WorldGeneration.LandformGeneration;
@@ -41,8 +39,10 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                                                         // (e.g. a percentage of the total map area) rather than an absolute value,
                                                         // to be more intuitive for users working with different map sizes.
 
-        private const float MinimumIslandWidth = 10f;   // unused for now, but could be used in future to prevent long thin "snakes"
-        private const float MinimumIslandHeight = 10f;  // unused for now, but could be used in future to prevent long thin "snakes"
+        private const float MinimumIslandWidth = 5f;
+        private const float MinimumIslandHeight = 5f;
+
+        private const int MinimumLandformPointCount = 5; // minimum number of points in a landform's geometry path to be considered valid
 
         private readonly MainWindowViewModel _mainWindowViewModel;
         public MainWindowViewModel MainViewModel => _mainWindowViewModel;
@@ -526,10 +526,6 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                                 _editor.Scene!.Map,
                                 MapBuilder.LANDFORMLAYER);
 
-                            MapLayer workLayer = MapBuilder.GetMapLayerByIndex(
-                                _editor.Scene.Map,
-                                MapBuilder.WORKLAYER);
-
                             if (landformLayer.Shapes.Count > 0)
                             {
                                 MessageDialog confirmationDialog =
@@ -651,29 +647,42 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             RealmStudioMap map = _editor.Scene!.Map;
             
             MapLayer landformLayer = MapBuilder.GetMapLayerByIndex(map, MapBuilder.LANDFORMLAYER);
-            
+
             Landform lf = new();
 
-            // Apply the current landform settings here.
-            // Copy the generated geometry into the Landform.
-            lf.ReplaceGeometry(generationResult.Geometry);
-            
-            // Rebuild its perimeter.
-            lf.FinalizeShapeGeometry(map);
-            
-            // Resolve assets and invalidate cached rendering.
-            lf.ResolveAssets(_assetManager);
-            
             ApplyCurrentSettings(lf);
-            
-            lf.InvalidateRenderCache();
-            
-            // Register the new landform with the undo command.
-            var command = new Cmd_ModifyLandforms(landformLayer);
 
+            using var simplifiedPath = Utilities.SimplifyPath(generationResult.Geometry);
+
+            //Debug.WriteLine(
+            //    $"Landform geometry: {result.Geometry.PointCount:N0} -> " +
+            //    $"{simplifiedPath.PointCount:N0} points");
+
+            if (simplifiedPath.PointCount < MinimumLandformPointCount)
+            {
+                //Debug.WriteLine("Discarding degenerate landform: " + simplifiedPath.PointCount + " points");
+                return;
+            }
+
+            SKRect bounds = simplifiedPath.Bounds;
+
+            if (bounds.Width < MinimumIslandWidth || bounds.Height < MinimumIslandHeight)
+            {
+                //Debug.WriteLine(
+                //    $"Discarding degenerate landform: " +
+                //    $"{bounds.Width:F1} x {bounds.Height:F1}");
+
+                return;
+            }
+
+            lf.ReplaceGeometry(simplifiedPath);
+
+            lf.EndInteractive();
+
+            var command = new Cmd_ModifyLandforms(landformLayer);
             command.RegisterNewLandform(lf);
 
-            //LandformPanelViewModel.MergeOverlappingLandforms(command, landformLayer);
+            LandformPanelViewModel.MergeOverlappingLandforms(command, landformLayer);
 
             // Execute through the editor's command service.
             _editor.CommandService.ActiveCommands.Execute(command);
@@ -705,10 +714,34 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             {
                 Landform lf = new();
 
-                lf.ReplaceGeometry(result.Geometry);
-                lf.FinalizeShapeGeometry(map);
-
                 ApplyCurrentSettings(lf);
+
+                using var simplifiedPath = Utilities.SimplifyPath(result.Geometry);
+
+                //Debug.WriteLine(
+                //    $"Landform geometry: {result.Geometry.PointCount:N0} -> " +
+                //    $"{simplifiedPath.PointCount:N0} points");
+
+                if (simplifiedPath.PointCount < MinimumLandformPointCount)
+                {
+                    //Debug.WriteLine("Discarding degenerate landform: " + simplifiedPath.PointCount + " points");
+                    continue;
+                }
+
+                SKRect bounds = simplifiedPath.Bounds;
+
+                if (bounds.Width < MinimumIslandWidth || bounds.Height < MinimumIslandHeight)
+                {
+                    //Debug.WriteLine(
+                    //    $"Discarding degenerate landform: " +
+                    //    $"{bounds.Width:F1} x {bounds.Height:F1}");
+
+                    continue;
+                }
+
+                lf.ReplaceGeometry(simplifiedPath);
+
+                lf.EndInteractive();
 
                 command.RegisterNewLandform(lf);
             }
@@ -738,6 +771,11 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                     map,
                     MapBuilder.LANDFORMLAYER);
 
+            MapLayer landDrawingLayer =
+                MapBuilder.GetMapLayerByIndex(
+                    map,
+                    MapBuilder.LANDDRAWINGLAYER);
+
 
             var command = new Cmd_ModifyLandforms(landformLayer);
 
@@ -745,18 +783,47 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                      in generationResult.Landforms)
             {
                 Landform lf = new();
-
-                lf.ReplaceGeometry(result.Geometry);
-                lf.FinalizeShapeGeometry(map);
-
                 ApplyCurrentSettings(lf);
+
+                using var simplifiedPath = Utilities.SimplifyPath(result.Geometry);
+
+                //Debug.WriteLine(
+                //    $"Landform geometry: {result.Geometry.PointCount:N0} -> " +
+                //    $"{simplifiedPath.PointCount:N0} points");
+
+                if (simplifiedPath.PointCount < MinimumLandformPointCount)
+                {
+                    //Debug.WriteLine("Discarding degenerate landform: " + simplifiedPath.PointCount + " points");
+                    continue;
+                }
+
+                SKRect bounds = simplifiedPath.Bounds;
+
+                if (bounds.Width < MinimumIslandWidth || bounds.Height < MinimumIslandHeight)
+                {
+                    //Debug.WriteLine(
+                    //    $"Discarding degenerate landform: " +
+                    //    $"{bounds.Width:F1} x {bounds.Height:F1}");
+
+                    continue;
+                }
+
+                lf.ReplaceGeometry(simplifiedPath);
+
+                lf.EndInteractive();
 
                 command.RegisterNewLandform(lf);
             }
 
+
             // merge pass to ensure that any overlapping landforms are merged into a single landform.
 
             LandformPanelViewModel.MergeOverlappingLandforms(command, landformLayer);
+
+            _editor.Scene!.MarkLandClipPathModified();
+
+            landformLayer.InvalidateAllTiles();
+            landDrawingLayer.InvalidateAllTiles();
 
             _editor.CommandService.ActiveCommands.Execute(command);
 
@@ -797,7 +864,6 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             };
 
             landform.ResolveAssets(_assetManager);
-            landform.InvalidateRenderCache();
         }
 
 

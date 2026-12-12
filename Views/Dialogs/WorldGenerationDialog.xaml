@@ -9,6 +9,7 @@
         xmlns:behaviors="clr-namespace:RealmStudioX.WPF.Editor.Behaviors"
         xmlns:conv="clr-namespace:RealmStudioX.WPF.Editor.Converters"
         xmlns:rendering="clr-namespace:RealmStudioShapeRenderingLib;assembly=RealmStudioShapeRenderingLib"
+        xmlns:worldGen="clr-namespace:RealmStudioX.WorldGeneration.WorldGeneration;assembly=RealmStudioX.WorldGeneration"
         Title="Generate World"
         Width="650"
         Height="690"
@@ -86,27 +87,43 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Text="Ocean Coverage"
-                                   VerticalAlignment="Center"
+                                   VerticalAlignment="Top"
                                    Margin="0,0,10,12"/>
 
-                        <Slider x:Name="OceanCoverageSlider"
-                                Grid.Column="1"
-                                Style="{StaticResource ModernSlider}"
-                                behaviors:SliderToolTipBehavior.EnableFormattedToolTip="False"
-                                HorizontalAlignment="Left"
-                                Width="250"
-                                Minimum="0"
-                                Maximum="100"
-                                AutoToolTipPlacement="TopLeft"
-                                AutoToolTipPrecision="0"
-                                Value="{Binding OceanCoverage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-                        <controls:NumericUpDown Grid.Column="2"
-                                                Value="{Binding OceanCoverage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                Minimum="0" Maximum="100"
-                                                Width="84" Height="26"
-                                                Margin="0,0,0,12"/>
-                        <TextBlock Grid.Column="3" Text="%" VerticalAlignment="Center" Margin="4,0,0,12"/>
+                        <StackPanel Grid.Row="0" Grid.Column="1"
+                            Orientation="Vertical"
+                            VerticalAlignment="Top"
+                            HorizontalAlignment="Left"
+                            Margin="3">
+
+                            <RadioButton Content="Very Low"
+                                 GroupName="OceanCoverage"
+                                 Margin="10,3,3,3"
+                                 IsChecked="{Binding IsOceanCoverageVeryLow, Mode=TwoWay}"/>
+
+                            <RadioButton Content="Low"
+                                 GroupName="OceanCoverage"
+                                 Margin="10,3,3,3"
+                                 IsChecked="{Binding IsOceanCoverageLow, Mode=TwoWay}"/>
+
+                            <RadioButton Content="Moderate"
+                                 GroupName="OceanCoverage"
+                                 Margin="10,3,3,3"
+                                 IsChecked="{Binding IsOceanCoverageModerate, Mode=TwoWay}"/>
+
+                            <RadioButton Content="High"
+                                 GroupName="OceanCoverage"
+                                 Margin="10,3,3,3"
+                                 IsChecked="{Binding IsOceanCoverageHigh, Mode=TwoWay}"/>
+
+                            <RadioButton Content="Very High"
+                                 GroupName="OceanCoverage"
+                                 Margin="10,3,3,3"
+                                 IsChecked="{Binding IsOceanCoverageVeryHigh, Mode=TwoWay}"/>
+
+                        </StackPanel>
+
 
                         <TextBlock Grid.Row="1" Text="Average Surface Temperature"
                                    VerticalAlignment="Center"
