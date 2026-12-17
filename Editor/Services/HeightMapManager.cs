@@ -24,44 +24,67 @@ namespace RealmStudioX.WPF.Editor.Services
             this.heightMapViewModel = heightMapViewModel;
         }
 
-        public static MapHeightMap AddHeightMapToHeightMapLayer(RealmStudioMap map)
+        public MapHeightMap AddHeightMapToHeightMapLayer(RealmStudioMap map)
         {
-            MapLayer heightMapLayer = MapBuilder.GetMapLayerByIndex(map, MapBuilder.HEIGHTMAPLAYER);
+            MapLayer heightMapLayer =
+                MapBuilder.GetMapLayerByIndex(map, MapBuilder.HEIGHTMAPLAYER);
 
-            MapHeightMap? heightMap = null;
-
-            foreach (MapComponent2D comp in heightMapLayer.Shapes)
-            {
-                // heightmap has already been added
-                if (comp is MapHeightMap mhm)
-                {
-                    heightMap = mhm;
-                    break;
-                }
-            }
+            MapHeightMap? heightMap =
+                heightMapLayer.Shapes.OfType<MapHeightMap>().FirstOrDefault();
 
             heightMapLayer.Clear();
 
             if (heightMap == null)
             {
                 heightMap = CreateHeightMap(map.MapWidth, map.MapHeight);
-                heightMapLayer.Add(heightMap);
             }
-            else
-            {
-                heightMapLayer.Add(heightMap);
-            }
+
+            heightMapLayer.Add(heightMap);
 
             return heightMap;
         }
 
-        public static MapHeightMap CreateHeightMap(int width, int height)
+        public void RefreshGeneratedHeightMap(
+            RealmStudioMap map,
+            MapHeightMap heightMap)
         {
-            using SKBitmap b2 = new(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
-            b2.Erase(SKColors.Transparent);
+            ArgumentNullException.ThrowIfNull(map);
+            ArgumentNullException.ThrowIfNull(heightMap);
 
+            if (heightMap.HeightMap == null)
+                throw new InvalidOperationException(
+                    "Cannot refresh an uninitialized heightmap.");
+
+            MapLayer landformLayer =
+                MapBuilder.GetMapLayerByIndex(
+                    map,
+                    MapBuilder.LANDFORMLAYER);
+
+            foreach (MapComponent2D shape in landformLayer.Shapes)
+            {
+                if (shape is Landform landform)
+                {
+                    landform.RebuildHeightMapBitmap(heightMap);
+                }
+            }
+
+            heightMap.InvalidateContours();
+
+            // RebuildLandformMask is the existing private method in this class.
+            BuildLandformMask(map);
+        }
+
+        public MapHeightMap CreateHeightMap(int width, int height)
+        {
             MapHeightMap heightMap = new();
             heightMap.Initialize(width, height);
+
+            heightMap.MinimumElevation = heightMapViewModel.MinimumElevation;
+            heightMap.MaximumElevation = heightMapViewModel.MaximumElevation;
+            heightMap.ElevationUnit = heightMapViewModel.ElevationUnit;
+            heightMap.HeightMapPalette = heightMapViewModel.SelectedPalette;
+
+            heightMap.RebuildHypsometricColorLookup();
 
             return heightMap;
         }

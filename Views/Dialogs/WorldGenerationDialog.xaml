@@ -12,11 +12,11 @@
         xmlns:worldGen="clr-namespace:RealmStudioX.WorldGeneration.WorldGeneration;assembly=RealmStudioX.WorldGeneration"
         Title="Generate World"
         Width="650"
-        Height="690"
+        Height="800"
         MinWidth="650"
         MaxWidth="650"
-        MinHeight="690"
-        MaxHeight="690"
+        MinHeight="800"
+        MaxHeight="800"
         Background="#FF45443F"
         WindowStyle="None"
         ResizeMode="NoResize">
@@ -181,6 +181,27 @@
                         <CheckBox Grid.Row="3" Grid.ColumnSpan="2"
                                   Content="Include Atolls"
                                   IsChecked="{Binding IncludeAtolls, Mode=TwoWay}"/>
+                    </Grid>
+                </GroupBox>
+
+                <GroupBox Header="Generation Preferences" Padding="10" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <CheckBox Grid.Row="0" Grid.ColumnSpan="2"
+                                  Content="Generate World Height Map"
+                                  IsChecked="{Binding GenerateHeightMap, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+
                     </Grid>
                 </GroupBox>
 

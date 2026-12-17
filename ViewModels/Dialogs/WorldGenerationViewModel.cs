@@ -230,6 +230,17 @@ public sealed class WorldGenerationViewModel : ViewModelBase
         }
     }
 
+    private bool _generateHeightMap= true;
+    public bool GenerateHeightMap
+    {
+        get => _generateHeightMap;
+        set
+        {
+            if (SetProperty(ref _generateHeightMap, value))
+                _settings.GenerateHeightmap = value;
+        }
+    }
+
     public WorldGenerationSettings? Result { get; private set; }
 
     public ICommand RandomizeSettingsCommand { get; }
@@ -300,6 +311,7 @@ public sealed class WorldGenerationViewModel : ViewModelBase
         IslandDensity = _settings.IslandDensity;
         IncludeArchipelagos = _settings.IncludeArchipelagos;
         IncludeAtolls = _settings.IncludeAtolls;
+        GenerateHeightMap = _settings.GenerateHeightmap;
         OnPropertyChanged(nameof(Settings));
     }
 }

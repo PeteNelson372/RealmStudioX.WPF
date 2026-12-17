@@ -99,16 +99,18 @@ namespace RealmStudioX.WPF.ViewModels.Panels
         }
 
         private float _minimumElevation = -5000;
+
         public float MinimumElevation
         {
-            get { return _minimumElevation; }
+            get => _minimumElevation;
             set
             {
-                if (value < _maximumElevation)
+                if (float.IsFinite(value) &&
+                    value <= 0 &&
+                    value < _maximumElevation)
                 {
-                    SetProperty(ref _minimumElevation, value);
-
-                    if (_currentHeightMap != null)
+                    if (SetProperty(ref _minimumElevation, value) &&
+                        _currentHeightMap != null)
                     {
                         UpdateHeightMapProperties(_currentHeightMap);
                     }
@@ -117,16 +119,18 @@ namespace RealmStudioX.WPF.ViewModels.Panels
         }
 
         private float _maximumElevation = 50000;
+
         public float MaximumElevation
         {
-            get { return _maximumElevation; }
+            get => _maximumElevation;
             set
             {
-                if (value > _minimumElevation)
+                if (float.IsFinite(value) &&
+                    value > 0 &&
+                    value > _minimumElevation)
                 {
-                    SetProperty(ref _maximumElevation, value);
-
-                    if (_currentHeightMap != null)
+                    if (SetProperty(ref _maximumElevation, value) &&
+                        _currentHeightMap != null)
                     {
                         UpdateHeightMapProperties(_currentHeightMap);
                     }

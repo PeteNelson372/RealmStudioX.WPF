@@ -1,6 +1,7 @@
 ﻿using RealmStudioShapeRenderingLib;
 using RealmStudioX.Core;
 using RealmStudioX.Infrastructure;
+using RealmStudioX.WorldGeneration.HeightMapGeneration;
 using RealmStudioX.WorldGeneration.LandformGeneration;
 using RealmStudioX.WorldGeneration.LandformGeneration.ArchipelagoGeneration;
 using RealmStudioX.WorldGeneration.LandformGeneration.AtollGeneration;
@@ -20,11 +21,14 @@ using SkiaSharp.Views.WPF;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Application = System.Windows.Application;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 using Cursors = System.Windows.Input.Cursors;
+using Point = System.Windows.Point;
 
 namespace RealmStudioX.WPF.ViewModels.Panels
 {
@@ -399,6 +403,24 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             _mainWindowViewModel.PaintService.Settings.BrushSize = PaintBrushSize;
         }
 
+        private CancellationTokenSource? _worldGenerationCancellation;
+
+        private bool _isWorldGenerationRunning;
+
+        public bool IsWorldGenerationRunning
+        {
+            get => _isWorldGenerationRunning;
+            private set => SetProperty(ref _isWorldGenerationRunning, value);
+        }
+
+        private WorldGenerationProgress? _worldGenerationProgress;
+
+        public WorldGenerationProgress? WorldGenerationProgress
+        {
+            get => _worldGenerationProgress;
+            private set => SetProperty(ref _worldGenerationProgress, value);
+        }
+
         private void LandformValuesChanged()
         {
             if (_assetManager == null)
@@ -461,13 +483,15 @@ namespace RealmStudioX.WPF.ViewModels.Panels
 
         });
 
-        public ICommand GenerateLandformsCommand => new RelayCommand(() =>
+        public ICommand GenerateLandformsCommand => new RelayCommand(async () =>
         {
             var options = new LandformGenerationOptions();
 
-            SKRect selectionBounds = MainViewModel.Editor.SelectionService!.SelectedArea;
+            SKRect selectionBounds =
+                MainViewModel.Editor.SelectionService!.SelectedArea;
 
-            if (SelectedLandformType != GeneratedLandformType.World && selectionBounds.IsEmpty)
+            if (SelectedLandformType != GeneratedLandformType.World &&
+                selectionBounds.IsEmpty)
             {
                 return;
             }
@@ -486,6 +510,7 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                             CreateLandformsFromGroupGenerationResult(result);
                         }
                         break;
+
                     case GeneratedLandformType.Atoll:
                         {
                             Mouse.OverrideCursor = Cursors.Wait;
@@ -512,9 +537,10 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                         {
                             Mouse.OverrideCursor = Cursors.Wait;
 
-                            LandformGenerationResult generationResult = IslandGeometryGenerator.Generate(
-                                selectionBounds,
-                                options);
+                            LandformGenerationResult generationResult =
+                                IslandGeometryGenerator.Generate(
+                                    selectionBounds,
+                                    options);
 
                             CreateLandformFromGenerationResult(generationResult);
                         }
@@ -522,68 +548,18 @@ namespace RealmStudioX.WPF.ViewModels.Panels
 
                     case GeneratedLandformType.World:
                         {
-                            MapLayer landformLayer = MapBuilder.GetMapLayerByIndex(
-                                _editor.Scene!.Map,
-                                MapBuilder.LANDFORMLAYER);
-
-                            if (landformLayer.Shapes.Count > 0)
-                            {
-                                MessageDialog confirmationDialog =
-                                    MessageDialogFactory.ConfirmationDialog(
-                                        "World Generation",
-                                        "World generation alters the entire map. Existing landforms may be " +
-                                        "modified, merged, or replaced. Continue?");
-
-                                confirmationDialog.ShowDialog();
-
-                                switch (((MessageDialogViewModel)confirmationDialog.DataContext).Result)
-                                {
-                                    case MessageDialogResult.Yes:
-                                        break;
-
-                                    case MessageDialogResult.No:
-                                        return;
-                                }
-                            }
-
-                            WorldGenerationDialog worldDlg = new();
-
-                            bool? dialogResult = worldDlg.ShowDialog();
-
-                            if (dialogResult != true || worldDlg.Result == null)
-                                return;
-
-                            Mouse.OverrideCursor = Cursors.Wait;
-
-                            WorldGenerationSettings settings = worldDlg.Result;
-
-                            SKRect mapBounds = new(
-                                0f,
-                                0f,
-                                _editor.Scene!.Map.MapWidth,
-                                _editor.Scene.Map.MapHeight);
-
-                            using WorldGenerationResult generationResult =
-                                WorldGenerator.Generate(mapBounds, settings);
-
-                            // Draw debug rectangles on the work layer to visualize the generated world features,
-                            // and output debug information to the debug console.
-                            // DrawDebugRectanglesOnWorkLayer(mapBounds, generationResult);
-
-                            // Convert generated geometry into normal Landform objects.
-                            CreateLandformsFromWorldGenerationResult(generationResult);
-
-                            break;
+                            await GenerateWorldAsync();
                         }
+                        break;
+
                     default:
                         throw new InvalidOperationException(
-                            "Unsupported landform generation type: " + SelectedLandformType);
+                            "Unsupported landform generation type: " +
+                            SelectedLandformType);
                 }
             }
             catch (Exception ex)
             {
-                Mouse.OverrideCursor = null;
-
                 MessageDialog dlg = MessageDialogFactory.ErrorDialog(
                     "Error Generating Landforms",
                     "An error occurred while generating landforms: " + ex.Message);
@@ -595,6 +571,240 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                 Mouse.OverrideCursor = null;
             }
         });
+
+        public ICommand CancelWorldGenerationCommand => new RelayCommand(() =>
+        {
+            _worldGenerationCancellation?.Cancel();
+        });
+
+        private async Task GenerateWorldAsync()
+        {
+            if (IsWorldGenerationRunning)
+                return;
+
+            MapLayer landformLayer = MapBuilder.GetMapLayerByIndex(
+                _editor.Scene!.Map,
+                MapBuilder.LANDFORMLAYER);
+
+            if (landformLayer.Shapes.Count > 0)
+            {
+                MessageDialog confirmationDialog =
+                    MessageDialogFactory.ConfirmationDialog(
+                        "World Generation",
+                        "World generation alters the entire map. Existing landforms may be " +
+                        "modified, merged, or replaced. Continue?");
+
+                confirmationDialog.ShowDialog();
+
+                if (((MessageDialogViewModel)confirmationDialog.DataContext).Result
+                    != MessageDialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            WorldGenerationDialog worldDlg = new();
+
+            bool? dialogResult = worldDlg.ShowDialog();
+
+            if (dialogResult != true || worldDlg.Result == null)
+                return;
+
+            WorldGenerationSettings settings = worldDlg.Result;
+
+            SKRect mapBounds = new(
+                0f,
+                0f,
+                _editor.Scene!.Map.MapWidth,
+                _editor.Scene.Map.MapHeight);
+
+            // Obtain the main window and its Skia control.
+            Window owner = Application.Current.MainWindow
+                ?? throw new InvalidOperationException(
+                    "The application main window is unavailable.");
+
+            if (owner is not MainWindow mainWindow ||
+                mainWindow.FormsHost == null)
+            {
+                throw new InvalidOperationException(
+                    "The main window's Forms host is unavailable.");
+            }
+
+            WindowManager windowManager =
+                ((App)Application.Current).WindowManager;
+
+            WorldGenerationProgressWindow progressWindow =
+                windowManager.Create<WorldGenerationProgressWindow>();
+
+            // Anchor the progress window at the top-left corner of the
+            // Skia control, inset by five pixels horizontally and vertically.
+            windowManager.AttachToControl(
+                progressWindow,
+                owner,
+                mainWindow.FormsHost,
+                new Point(0, 0),
+                5,
+                5);
+
+            using CancellationTokenSource cancellationSource = new();
+
+            _worldGenerationCancellation = cancellationSource;
+            IsWorldGenerationRunning = true;
+
+            void RequestCancellation(object? sender, EventArgs e)
+            {
+                cancellationSource.Cancel();
+
+                progressWindow.UpdateProgress(
+                    progressWindow.Progress with
+                    {
+                        Message = "Cancelling world generation..."
+                    });
+            }
+
+            progressWindow.CancellationRequested += RequestCancellation;
+
+            windowManager.Show(progressWindow);
+
+            WorldGenerationResult? generationResult = null;
+
+            try
+            {
+                // Create Progress on the UI thread so that updates are
+                // automatically marshalled back to the UI synchronization context.
+                IProgress<WorldGenerationProgress> progress =
+                    new Progress<WorldGenerationProgress>(value =>
+                    {
+                        if (progressWindow.IsVisible)
+                            progressWindow.UpdateProgress(value);
+                    });
+
+                // Perform geometry generation on a background thread.
+                generationResult = await Task.Run(
+                    () => WorldGenerator.Generate(
+                        mapBounds,
+                        settings,
+                        progress,
+                        cancellationSource.Token),
+                    cancellationSource.Token);
+
+                cancellationSource.Token.ThrowIfCancellationRequested();
+
+                // Preserve the actual seed selected by WorldGenerator. When
+                // settings.Seed is null, WorldGenerator has already chosen one.
+                int generatedWorldSeed = generationResult.Seed;
+
+                // Apply generated geometry to the map on the UI thread.
+                // This commits the generated landforms through the existing
+                // undoable command workflow.
+                CreateLandformsFromWorldGenerationResult(generationResult);
+                generationResult = null;
+
+                if (settings.GenerateHeightmap)
+                {
+                    cancellationSource.Token.ThrowIfCancellationRequested();
+
+                    RealmStudioMap map = _editor.Scene!.Map;
+
+                    MapLayer heightMapLayer = MapBuilder.GetMapLayerByIndex(
+                        map,
+                        MapBuilder.HEIGHTMAPLAYER);
+
+                    MapHeightMap heightMap = heightMapLayer.Shapes
+                        .OfType<MapHeightMap>()
+                        .FirstOrDefault()
+                        ?? throw new InvalidOperationException(
+                            "The map does not contain a heightmap component.");
+
+                    float[,] liveHeightMap = heightMap.HeightMap
+                        ?? throw new InvalidOperationException(
+                            "The map heightmap has not been initialized.");
+
+                    if (liveHeightMap.GetLength(0) != map.MapWidth ||
+                        liveHeightMap.GetLength(1) != map.MapHeight)
+                    {
+                        throw new InvalidOperationException(
+                            "The map heightmap dimensions do not match the map dimensions.");
+                    }
+
+                    MapLayer generatedLandformLayer = MapBuilder.GetMapLayerByIndex(
+                        map,
+                        MapBuilder.LANDFORMLAYER);
+
+                    HeightMapGenerationSettings heightMapSettings = new()
+                    {
+                        Seed = generatedWorldSeed
+                    };
+
+                    progressWindow.UpdateProgress(new WorldGenerationProgress
+                    {
+                        Phase = WorldGenerationPhase.HeightmapGeneration,
+                        Message = "Preparing terrain height generation...",
+                        CompletedSteps = 0,
+                        TotalSteps = 1
+                    });
+
+
+                    WorldGenerationProgressReporter heightMapReporter =
+                        new(progress);
+
+                    // Generate into a detached buffer on a worker thread.
+                    // The live heightmap remains unchanged until the task
+                    // completes successfully and cancellation is checked.
+                    HeightMapGenerationResult heightMapResult = await Task.Run(
+                        () => HeightMapGenerator.GenerateStaged(
+                            heightMap,
+                            generatedLandformLayer,
+                            heightMapSettings,
+                            heightMapReporter,
+                            cancellationSource.Token),
+                        cancellationSource.Token);
+
+                    cancellationSource.Token.ThrowIfCancellationRequested();
+
+                    // Commit on the UI thread. Array.Copy preserves the
+                    // existing HeightMap array instance used by editor tools.
+                    Array.Copy(
+                        heightMapResult.Elevations,
+                        liveHeightMap,
+                        heightMapResult.Elevations.Length);
+
+                    heightMap.InvalidateContours();
+
+                    // Rebuild per-landform display bitmaps and the editing mask.
+                    _mainWindowViewModel.HeightMapManager.RefreshGeneratedHeightMap(
+                        map,
+                        heightMap);
+
+                    progressWindow.UpdateProgress(new WorldGenerationProgress
+                    {
+                        Phase = WorldGenerationPhase.HeightmapGeneration,
+                        Message = "Terrain height generation complete.",
+                        CompletedSteps = 1,
+                        TotalSteps = 1
+                    });
+                }
+            }
+            catch (OperationCanceledException)
+                when (cancellationSource.IsCancellationRequested)
+            {
+                // Cancellation is an expected outcome, not an error.
+            }
+            finally
+            {
+                // If the result was not consumed by the map-creation method,
+                // dispose of its geometry here.
+                generationResult?.Dispose();
+
+                progressWindow.CancellationRequested -= RequestCancellation;
+
+                if (progressWindow.IsVisible)
+                    windowManager.Close(progressWindow);
+
+                _worldGenerationCancellation = null;
+                IsWorldGenerationRunning = false;
+            }
+        }
 
         private void DrawDebugRectanglesOnWorkLayer(SKRect mapBounds, WorldGenerationResult generationResult)
         {
@@ -785,6 +995,8 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                 Landform lf = new();
                 ApplyCurrentSettings(lf);
 
+                lf.TerrainType = result.TerrainType;
+
                 using var simplifiedPath = Utilities.SimplifyPath(result.Geometry);
 
                 //Debug.WriteLine(
@@ -974,6 +1186,10 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                         Landform survivor = ChooseSurvivor(first, second);
                         Landform absorbed = survivor == first ? second : first;
 
+                        // Resolve classification before modifying either landform.
+                        LandformTerrainType terrainType =
+                            ResolveMergedTerrainType(survivor, absorbed);
+
                         using SKPath? unionPath =
                             survivor.HitPath.Op(
                                 absorbed.HitPath,
@@ -983,11 +1199,14 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                             continue;
 
                         // Existing survivors need their original state captured
-                        // before their geometry is changed.
+                        // before their geometry or classification is changed.
                         if (!modifyCommand.IsNew(survivor))
                             modifyCommand.CaptureBefore(survivor);
 
                         survivor.RestoreGeometry(unionPath);
+
+                        survivor.TerrainType = terrainType;
+
                         survivor.InvalidateRenderCache();
 
                         modifyCommand.RegisterRemovedLandform(absorbed);
@@ -1000,6 +1219,16 @@ namespace RealmStudioX.WPF.ViewModels.Panels
                 }
             }
             while (merged);
+        }
+
+        private static LandformTerrainType ResolveMergedTerrainType(
+            Landform survivor,
+            Landform absorbed)
+        {
+            if (survivor.TerrainType == LandformTerrainType.Unclassified)
+                return absorbed.TerrainType;
+
+            return survivor.TerrainType;
         }
 
         private static bool IsUsableLandform(Landform landform)
