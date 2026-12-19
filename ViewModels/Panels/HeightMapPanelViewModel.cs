@@ -98,7 +98,7 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             }
         }
 
-        private float _minimumElevation = -5000;
+        private float _minimumElevation = -500;
 
         public float MinimumElevation
         {
@@ -118,7 +118,7 @@ namespace RealmStudioX.WPF.ViewModels.Panels
             }
         }
 
-        private float _maximumElevation = 50000;
+        private float _maximumElevation = 30000;
 
         public float MaximumElevation
         {
@@ -177,7 +177,7 @@ namespace RealmStudioX.WPF.ViewModels.Panels
         public int MinElevationScale { get; } = 1;
         public int MaxElevationScale { get; } = 1000;
 
-        private int _elevationScale = 200;
+        private int _elevationScale = 100;
 
         public int ElevationScale
         {
