@@ -12,11 +12,11 @@
         xmlns:worldGen="clr-namespace:RealmStudioX.WorldGeneration.WorldGeneration;assembly=RealmStudioX.WorldGeneration"
         Title="Generate World"
         Width="650"
-        Height="800"
+        Height="900"
         MinWidth="650"
         MaxWidth="650"
-        MinHeight="800"
-        MaxHeight="800"
+        MinHeight="900"
+        MaxHeight="900"
         Background="#FF45443F"
         WindowStyle="None"
         ResizeMode="NoResize">
@@ -37,7 +37,7 @@
         <!-- Custom title bar -->
         <Border Grid.Row="0" Background="#FF45443F">
             <Grid Margin="12,0">
-                <TextBlock Text="Generate New World"
+                <TextBlock Text="Generate World"
                            Foreground="#FFDFDBD2"
                            FontSize="14"
                            FontWeight="SemiBold"
@@ -71,87 +71,25 @@
                     </StackPanel>
                 </GroupBox>
 
-                <GroupBox Header="Physical Characteristics" Padding="10" Margin="0,0,0,10">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="190"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="90"/>
-                            <ColumnDefinition Width="24"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Text="Ocean Coverage"
-                                   VerticalAlignment="Top"
-                                   Margin="0,0,10,12"/>
-
-
-                        <StackPanel Grid.Row="0" Grid.Column="1"
-                            Orientation="Vertical"
-                            VerticalAlignment="Top"
-                            HorizontalAlignment="Left"
-                            Margin="3">
-
-                            <RadioButton Content="Very Low"
-                                 GroupName="OceanCoverage"
-                                 Margin="10,3,3,3"
-                                 IsChecked="{Binding IsOceanCoverageVeryLow, Mode=TwoWay}"/>
-
-                            <RadioButton Content="Low"
-                                 GroupName="OceanCoverage"
-                                 Margin="10,3,3,3"
-                                 IsChecked="{Binding IsOceanCoverageLow, Mode=TwoWay}"/>
-
-                            <RadioButton Content="Moderate"
-                                 GroupName="OceanCoverage"
-                                 Margin="10,3,3,3"
-                                 IsChecked="{Binding IsOceanCoverageModerate, Mode=TwoWay}"/>
-
-                            <RadioButton Content="High"
-                                 GroupName="OceanCoverage"
-                                 Margin="10,3,3,3"
-                                 IsChecked="{Binding IsOceanCoverageHigh, Mode=TwoWay}"/>
-
-                            <RadioButton Content="Very High"
-                                 GroupName="OceanCoverage"
-                                 Margin="10,3,3,3"
-                                 IsChecked="{Binding IsOceanCoverageVeryHigh, Mode=TwoWay}"/>
-
-                        </StackPanel>
-
-
-                        <TextBlock Grid.Row="1" Text="Average Surface Temperature"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,10,12"/>
-                        <controls:NumericUpDown Grid.Row="1" Grid.Column="2"
-                                                Value="{Binding AverageSurfaceTemperature, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                Minimum="-100" Maximum="100"
-                                                Width="84" Height="26"
-                                                Margin="0,0,0,12"/>
-                        <TextBlock Grid.Row="1" Grid.Column="3" Text="°C" VerticalAlignment="Center" Margin="4,0,0,12"/>
-
-                        <CheckBox Grid.Row="2" Grid.ColumnSpan="3"
-                                  Content="Generate North Polar Icecap"
-                                  IsChecked="{Binding GenerateNorthPolarIcecap, Mode=TwoWay}"
-                                  Margin="0,0,0,10"/>
-                        <CheckBox Grid.Row="3" Grid.ColumnSpan="3"
-                                  Content="Generate South Polar Icecap"
-                                  IsChecked="{Binding GenerateSouthPolarIcecap, Mode=TwoWay}"/>
-                    </Grid>
-                </GroupBox>
-
-                <GroupBox Header="Geography Preferences" Padding="10" Margin="0,0,0,10">
+                <Button Content="Set World Characteristics..."
+                        Style="{StaticResource FlatToolButton}"
+                        Command="{Binding OpenWorldPhysicalDataDialogCommand}"
+                        HorizontalAlignment="Left"
+                        Width="170"
+                        Height="40"
+                        Margin="10,10,0,10"
+                        Background="#FFE8E5DD"
+                        BorderBrush="#FFAAA69D"/>
+                
+                <GroupBox Header="Geography Preferences" Padding="10" Margin="10,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="190"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
@@ -160,31 +98,41 @@
 
                         <TextBlock Text="Continent Density" VerticalAlignment="Center" Margin="0,0,0,10"/>
                         <ComboBox Grid.Column="1"
-                                  ItemsSource="{Binding DensityOptions}"
-                                  DisplayMemberPath="Name"
-                                  SelectedValuePath="Value"
-                                  SelectedValue="{Binding ContinentDensity, Mode=TwoWay}"
-                                  Margin="0,0,0,10" MinHeight="26"/>
+                                ItemsSource="{Binding DensityOptions}"
+                                DisplayMemberPath="Name"
+                                SelectedValuePath="Value"
+                                SelectedValue="{Binding Settings.ContinentDensity, Mode=TwoWay}"
+                                Margin="0,0,0,10" MinHeight="26"/>
 
                         <TextBlock Grid.Row="1" Text="Island Density" VerticalAlignment="Center" Margin="0,0,0,10"/>
                         <ComboBox Grid.Row="1" Grid.Column="1"
-                                  ItemsSource="{Binding DensityOptions}"
-                                  DisplayMemberPath="Name"
-                                  SelectedValuePath="Value"
-                                  SelectedValue="{Binding IslandDensity, Mode=TwoWay}"
-                                  Margin="0,0,0,10" MinHeight="26"/>
+                                ItemsSource="{Binding DensityOptions}"
+                                DisplayMemberPath="Name"
+                                SelectedValuePath="Value"
+                                SelectedValue="{Binding Settings.IslandDensity, Mode=TwoWay}"
+                                Margin="0,0,0,10" MinHeight="26"/>
 
                         <CheckBox Grid.Row="2" Grid.ColumnSpan="2"
-                                  Content="Include Archipelagos"
-                                  IsChecked="{Binding IncludeArchipelagos, Mode=TwoWay}"
-                                  Margin="0,0,0,10"/>
+                                Content="Include Archipelagos"
+                                IsChecked="{Binding Settings.IncludeArchipelagos, Mode=TwoWay}"
+                                Margin="0,0,0,10"/>
+                            
                         <CheckBox Grid.Row="3" Grid.ColumnSpan="2"
-                                  Content="Include Atolls"
-                                  IsChecked="{Binding IncludeAtolls, Mode=TwoWay}"/>
+                                Content="Include Atolls"
+                                IsChecked="{Binding Settings.IncludeAtolls, Mode=TwoWay}"
+                                Margin="0,0,0,10"/>
+
+                        <CheckBox Grid.Row="4" Grid.ColumnSpan="3"
+                                Content="Generate North Polar Icecap"
+                                IsChecked="{Binding Settings.GenerateNorthPolarIcecap, Mode=TwoWay}"
+                                Margin="0,0,0,10"/>
+                        <CheckBox Grid.Row="5" Grid.ColumnSpan="3"
+                                Content="Generate South Polar Icecap"
+                                IsChecked="{Binding Settings.GenerateSouthPolarIcecap, Mode=TwoWay}"/>
                     </Grid>
                 </GroupBox>
 
-                <GroupBox Header="Generation Preferences" Padding="10" Margin="0,0,0,10">
+                <GroupBox Header="World Generation" Padding="10" Margin="0,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="190"/>
@@ -195,23 +143,57 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <CheckBox Grid.Row="0" Grid.ColumnSpan="2"
-                                  Content="Generate World Height Map"
-                                  IsChecked="{Binding GenerateHeightMap, Mode=TwoWay}"
+                        <CheckBox Grid.Row="0"
+                                  Content="Generate Landforms"
+                                  IsChecked="{Binding Settings.GenerateLandforms, Mode=TwoWay}"
                                   Margin="0,0,0,10"/>
+                        
+                        <CheckBox Grid.Row="1"
+                                  Content="Generate Height Map"
+                                  IsChecked="{Binding Settings.GenerateHeightMap, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+
+                        <CheckBox Grid.Row="2"
+                                  Content="Generate Climate"
+                                  IsChecked="{Binding Settings.GenerateClimate, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+
+                        <CheckBox Grid.Row="3"
+                                  Content="Generate Biomes"
+                                  IsChecked="{Binding Settings.GenerateBiomes, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+
+                        <CheckBox Grid.Row="4"
+                                  Content="Generate Political Map"
+                                  IsChecked="{Binding Settings.GeneratePoliticalMap, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+
+                        <CheckBox Grid.Row="5"
+                                  Content="Generate Sentient Species"
+                                  IsChecked="{Binding Settings.GenerateSentientSpecies, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+                        
+                        <CheckBox Grid.Row="6"
+                                  Content="Generate Cultures"
+                                  IsChecked="{Binding Settings.GenerateCultures, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+
+                        <CheckBox Grid.Row="7"
+                                  Content="Generate Religions"
+                                  IsChecked="{Binding Settings.GenerateReligions, Mode=TwoWay}"
+                                  Margin="0,0,0,10"/>
+                        
+                        
 
                     </Grid>
                 </GroupBox>
 
-                <Button Content="Randomize Settings"
-                        Style="{StaticResource FlatToolButton}"
-                        Command="{Binding RandomizeSettingsCommand}"
-                        HorizontalAlignment="Left"
-                        Padding="12,6,12,6"
-                        Background="#FFE8E5DD"
-                        BorderBrush="#FFAAA69D"/>
             </StackPanel>
         </ScrollViewer>
 

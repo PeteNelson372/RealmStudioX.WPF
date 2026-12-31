@@ -1,0 +1,313 @@
+﻿<ui:ModalDialog x:Class="RealmStudioX.WPF.Views.Dialogs.WorldPhysicalCharacteristicsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:ui="clr-namespace:RealmStudioX.WPF.Editor.UserInterface"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        xmlns:local="clr-namespace:RealmStudioX.WPF.Views.Panels"
+        xmlns:controls="clr-namespace:RealmStudioX.WPF.Views.Controls"
+        xmlns:behaviors="clr-namespace:RealmStudioX.WPF.Editor.Behaviors"
+        xmlns:conv="clr-namespace:RealmStudioX.WPF.Editor.Converters"
+        xmlns:rendering="clr-namespace:RealmStudioShapeRenderingLib;assembly=RealmStudioShapeRenderingLib"
+        xmlns:worldGen="clr-namespace:RealmStudioX.WorldGeneration.WorldGeneration;assembly=RealmStudioX.WorldGeneration"
+        Title="Generate World"
+        Width="400"
+        Height="940"
+        MinWidth="400"
+        MaxWidth="400"
+        MinHeight="940"
+        MaxHeight="940"
+        Background="#FF45443F"
+        WindowStyle="None"
+        ResizeMode="NoResize">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="32"
+                            ResizeBorderThickness="0"
+                            CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid Margin="10" Background="#FFDFDBD2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="76"/>
+        </Grid.RowDefinitions>
+
+        <!-- Custom title bar -->
+        <Border Grid.Row="0" Background="#FF45443F">
+            <Grid Margin="12,0">
+                <TextBlock Text="World Physical Characteristics"
+                           Foreground="#FFDFDBD2"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+                <Button Content="✕"
+                        Width="32"
+                        Height="28"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Background="Transparent"
+                        Foreground="#FFDFDBD2"
+                        BorderThickness="0"
+                        Command="{Binding CancelCommand}"/>
+            </Grid>
+        </Border>
+
+        <StackPanel Margin="12" Grid.Row="1">
+
+            <GroupBox Grid.Column="0" Header="Physical Characteristics" Padding="10" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="100"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="Axial Tilt"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,12"/>
+
+                    <controls:NumericUpDown Grid.Row="0" Grid.Column="1"
+                                                    Value="{Binding Settings.WorldPhysicalData.AxialTilt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    Minimum="-90" Maximum="90"
+                                                    Width="84" Height="26"
+                                                    Margin="0,0,0,12"/>
+                    <TextBlock Grid.Row="0" Grid.Column="3" Text="Degrees" VerticalAlignment="Center" Margin="4,0,0,12"/>
+
+                    <TextBlock Grid.Row="1"
+                                       Text="Ocean Coverage"
+                                       VerticalAlignment="Top"
+                                       Margin="0,0,10,12"/>
+
+
+                    <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                Orientation="Vertical"
+                                VerticalAlignment="Top"
+                                HorizontalAlignment="Center"
+                                Margin="3">
+
+                        <RadioButton Content="Very Low"
+                                     GroupName="OceanCoverage"
+                                     Margin="0,3,3,3"
+                                     IsChecked="{Binding IsOceanCoverageVeryLow, Mode=TwoWay}"/>
+
+                        <RadioButton Content="Low"
+                                     GroupName="OceanCoverage"
+                                     Margin="0,3,3,3"
+                                     IsChecked="{Binding IsOceanCoverageLow, Mode=TwoWay}"/>
+
+                        <RadioButton Content="Moderate"
+                                     GroupName="OceanCoverage"
+                                     Margin="0,3,3,3"
+                                     IsChecked="{Binding IsOceanCoverageModerate, Mode=TwoWay}"/>
+
+                        <RadioButton Content="High"
+                                     GroupName="OceanCoverage"
+                                     Margin="0,3,3,3"
+                                     IsChecked="{Binding IsOceanCoverageHigh, Mode=TwoWay}"/>
+
+                        <RadioButton Content="Very High"
+                                     GroupName="OceanCoverage"
+                                     Margin="0,3,3,3"
+                                     IsChecked="{Binding IsOceanCoverageVeryHigh, Mode=TwoWay}"/>
+
+                    </StackPanel>
+
+
+                    <TextBlock Grid.Row="2" Margin="0,10,10,0">
+                                <Run Text="Average Equatorial"/>
+                                <LineBreak/>
+                                <Run Text="Temperature"/>
+                    </TextBlock>
+
+                    <controls:NumericUpDown Grid.Row="2" Grid.Column="1"
+                                                Value="{Binding Settings.WorldPhysicalData.AverageEquatorialTemperature, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="-100" Maximum="100"
+                                                Width="84" Height="26"
+                                                Margin="0,10,0,12"/>
+                    <TextBlock Grid.Row="2" Grid.Column="3" Text="°C" VerticalAlignment="Center" Margin="4,10,0,12"/>
+
+                    <TextBlock Grid.Row="3" Margin="0,10,10,0">
+                                <Run Text="Average North"/>
+                                <LineBreak/>
+                                <Run Text="Polar Temperature"/>
+                    </TextBlock>
+
+                    <controls:NumericUpDown Grid.Row="3" Grid.Column="1"
+                                                Value="{Binding Settings.WorldPhysicalData.AverageNorthPolarTemperature, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="-100" Maximum="100"
+                                                Width="84" Height="26"
+                                                Margin="0,10,0,12"/>
+                    <TextBlock Grid.Row="3" Grid.Column="3" Text="°C" VerticalAlignment="Center" Margin="4,10,0,12"/>
+
+                    <TextBlock Grid.Row="4" Margin="0,10,10,0">
+                                <Run Text="Average South"/>
+                                <LineBreak/>
+                                <Run Text="Polar Temperature"/>
+                    </TextBlock>
+
+                    <controls:NumericUpDown Grid.Row="4" Grid.Column="1"
+                                                Value="{Binding Settings.WorldPhysicalData.AverageSouthPolarTemperature, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="-100" Maximum="100"
+                                                Width="84" Height="26"
+                                                Margin="0,10,0,12"/>
+                    <TextBlock Grid.Row="4" Grid.Column="3" Text="°C" VerticalAlignment="Center" Margin="4,10,0,12"/>
+
+                    <TextBlock Grid.Row="5" Margin="0,10,10,0">
+                                <Run Text="Rotation"/>
+                                <LineBreak/>
+                                <Run Text="Direction"/>
+                    </TextBlock>
+
+                    <StackPanel Orientation="Vertical" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" Margin="0,10,0,10">
+                        <RadioButton Content="Prograde"
+                                             Margin="0,4"
+                                             IsChecked="{Binding Settings.WorldPhysicalData.RotationDirection, Mode=TwoWay,
+                                                Converter={StaticResource EnumToBooleanConverter},
+                                             ConverterParameter={x:Static rendering:WorldRotationDirection.Prograde}}"/>
+
+                        <RadioButton Content="Retrograde"
+                                             Margin="0,4"
+                                             IsChecked="{Binding Settings.WorldPhysicalData.RotationDirection, Mode=TwoWay,
+                                                Converter={StaticResource EnumToBooleanConverter},
+                                             ConverterParameter={x:Static rendering:WorldRotationDirection.Retrograde}}"/>
+
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="6" Margin="0,10,10,0">
+                                <Run Text="Rotation Speed"/>
+                    </TextBlock>
+
+                    <controls:NumericUpDown Grid.Row="6" Grid.Column="1"
+                                                Value="{Binding Settings.WorldPhysicalData.RotationSpeed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                Minimum="0" Maximum="10000"
+                                                Width="84" Height="26"
+                                                Margin="0,10,0,12"/>
+                    
+                    <TextBlock Grid.Row="6" Grid.Column="3" Text="kph" VerticalAlignment="Center" Margin="4,10,0,12"/>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+
+                    </ScrollViewer>
+
+                    <Button Grid.Row="7" Grid.Column="0" Content="Randomize Settings"
+                        Style="{StaticResource FlatToolButton}"
+                        Command="{Binding RandomizeSettingsCommand}"
+                        HorizontalAlignment="Left"
+                        Width="120"
+                        Height="40"
+                        Background="#FFE8E5DD"
+                        BorderBrush="#FFAAA69D"/>
+                </Grid>
+
+            </GroupBox>
+
+            <GroupBox Header="Wind Belts"
+              Padding="8"
+              Margin="0,0,0,10">
+
+                <StackPanel Orientation="Vertical">
+                    <DataGrid ItemsSource="{Binding Settings.WorldPhysicalData.WindBelts}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="True"
+                  CanUserDeleteRows="True"
+                  CanUserReorderColumns="False"
+                  CanUserResizeRows="False"
+                  CanUserSortColumns="False"
+                  HeadersVisibility="Column"
+                  RowHeaderWidth="24"
+                  SelectionMode="Single"
+                  SelectionUnit="FullRow"
+                  IsReadOnly="False"
+                  MinHeight="180"
+                  MaxHeight="260">
+
+                    <DataGrid.Columns>
+
+                        <DataGridTextColumn Header="Speed (kph)"
+                                Binding="{Binding WindSpeed,
+                                    Mode=TwoWay,
+                                    UpdateSourceTrigger=LostFocus}"
+                                Width="*"/>
+
+                        <DataGridTextColumn Header="Direction (°)"
+                                Binding="{Binding WindDirection,
+                                    Mode=TwoWay,
+                                    UpdateSourceTrigger=LostFocus}"
+                                Width="*"/>
+
+                        <DataGridTextColumn Header="North (°)"
+                                Binding="{Binding LatitudeRange.NorthLatitude,
+                                    Mode=TwoWay,
+                                    UpdateSourceTrigger=LostFocus}"
+                                Width="*"/>
+
+                        <DataGridTextColumn Header="South (°)"
+                                Binding="{Binding LatitudeRange.SouthLatitude,
+                                    Mode=TwoWay,
+                                    UpdateSourceTrigger=LostFocus}"
+                                Width="*"/>
+
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <Button Grid.Column="0" Content="Edit"
+                            Command="{Binding EditWindBeltCommand}"
+                            Style="{StaticResource FlatToolButton}"
+                            Margin="0,10,0,10"
+                            Width="60"
+                            Height="30"/>
+                        <Button Grid.Column="1" Content="Add"
+                            Command="{Binding AddWindBeltCommand}"
+                            Style="{StaticResource FlatToolButton}"
+                            Margin="0,10,0,10"
+                            Width="60"
+                            Height="30"/>
+                        <Button Grid.Column="2" Content="Remove"
+                            Command="{Binding RemoveWindBeltCommand}"
+                            Style="{StaticResource FlatToolButton}"
+                            Margin="0,10,0,10"
+                            Width="60"
+                            Height="30"/>
+                    </Grid>
+
+                    
+                </StackPanel>
+            </GroupBox>
+
+            
+        </StackPanel>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,12,10">
+
+            <Button Content="Ok"
+                    Click="Close_Click"
+                    Style="{StaticResource FlatToolButton}"
+                    Margin="0,0,0,0"
+                    Width="60"
+                    Height="60"/>
+        </StackPanel>
+    </Grid>
+</ui:ModalDialog>

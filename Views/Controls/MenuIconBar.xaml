@@ -15,24 +15,23 @@
                 Margin="0,0,20,0">
 
         <Button Style="{StaticResource IconBarButtonStyle}"
+                Command="{Binding OpenWorldGenerationDialogCommand}"
+                ToolTip="Open World Generation Dialog"
+                Margin="0,0,20,0">
+            <materialDesign:PackIcon Kind="WorldBox"
+                             Width="22"
+                             Height="22"
+                             Foreground="Green"/>
+        </Button>
+
+        <Button Style="{StaticResource IconBarButtonStyle}"
                 Command="{Binding SelectRealmAreaCommand}"
                 ToolTip="Select Realm Area"
-                Margin="0,0,15,0">
+                Margin="0,0,0,0">
             <materialDesign:PackIcon Kind="Select"
                              Width="22"
                              Height="22"
                              Foreground="Coral"/>
-
-        </Button>
-
-        <Button Style="{StaticResource IconBarButtonStyle}"
-                Command="{Binding OpenObjectPropertiesDialogCommand}"
-                Margin="0,0,15,0"
-                ToolTip="Open Properties Dialog">
-            <materialDesign:PackIcon Kind="InfoBox"
-                             Width="22"
-                             Height="22"
-                             Foreground="CornflowerBlue"/>
 
         </Button>
 
@@ -42,7 +41,7 @@
             <materialDesign:PackIcon Kind="SelectDrag"
                              Width="22"
                              Height="22"
-                             Foreground="Green"/>
+                             Foreground="LawnGreen"/>
 
         </Button>
 
@@ -63,6 +62,17 @@
                              Width="18"
                              Height="18"
                              Foreground="CadetBlue"/>
+
+        </Button>
+
+        <Button Style="{StaticResource IconBarButtonStyle}"
+                Command="{Binding OpenObjectPropertiesDialogCommand}"
+                Margin="0,0,0,0"
+                ToolTip="Open Properties Dialog">
+            <materialDesign:PackIcon Kind="InfoBox"
+                             Width="22"
+                             Height="22"
+                             Foreground="CornflowerBlue"/>
 
         </Button>
 

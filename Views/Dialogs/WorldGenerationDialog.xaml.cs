@@ -12,11 +12,12 @@ public partial class WorldGenerationDialog : ModalDialog
 
     public WorldGenerationSettings? Result => ViewModel.Result;
 
-    public WorldGenerationDialog()
+    public WorldGenerationDialog(WorldGenerationViewModel viewModel)
     {
         InitializeComponent();
 
-        ViewModel = new WorldGenerationViewModel();
+        ViewModel = viewModel;
+
         ViewModel.RequestClose += OnRequestClose;
 
         DataContext = ViewModel;

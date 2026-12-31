@@ -119,6 +119,8 @@ namespace RealmStudioX.WPF.ViewModels.Main
 
         public CelestialTextureResolver CelestialTextureResolver { get; }
 
+        public WorldGenerationService WorldGenerationService { get; }
+
         public event Action? RequestOpenNameGeneratorConfig;
 
         public MainWindowViewModel(MainWindow mainWindow, EditorController editor, AssetManager assetManager, FontManager fontManager, ThemeManager themeManager)
@@ -169,31 +171,31 @@ namespace RealmStudioX.WPF.ViewModels.Main
             ProjectViewModel = new ProjectPanelViewModel(this, _editor, _projectManager, MapObjectDescriptionService);
 
             // Background Panel
-            BackgroundViewModel = new BackgroundPanelViewModel(_editor, assetManager);
+            BackgroundViewModel = new BackgroundPanelViewModel(_editor, _assetManager);
 
             // Ocean Panel
-            OceanViewModel = new OceanPanelViewModel(this, _editor, assetManager);
+            OceanViewModel = new OceanPanelViewModel(this, _editor, _assetManager);
 
             // Landform Panel
-            LandformViewModel = new LandformPanelViewModel(this,_editor, assetManager);
+            LandformViewModel = new LandformPanelViewModel(this,_editor, _assetManager);
 
             // Height Map Panel
             HeightMapViewModel = new HeightMapPanelViewModel(this);
 
             // Water Body Panel
-            WaterViewModel = new WaterPanelViewModel(this, _editor, assetManager);
+            WaterViewModel = new WaterPanelViewModel(this, _editor, _assetManager);
 
             // Path Panel
-            PathViewModel = new PathPanelViewModel(_editor, assetManager);
+            PathViewModel = new PathPanelViewModel(_editor, _assetManager);
 
             // Symbols Panel
-            SymbolsViewModel = new SymbolsPanelViewModel(_editor, assetManager);
+            SymbolsViewModel = new SymbolsPanelViewModel(_editor, _assetManager);
 
             // Labels Panel
-            LabelsViewModel = new LabelsPanelViewModel(this, _editor, assetManager);
+            LabelsViewModel = new LabelsPanelViewModel(this, _editor, _assetManager);
 
             // Overlays Panel
-            OverlaysViewModel = new OverlaysPanelViewModel(_editor, assetManager);
+            OverlaysViewModel = new OverlaysPanelViewModel(_editor, _assetManager);
 
             // Font Panel (Font selection control)
             FontPanelViewModel = new FontSelectionViewModel(this, _fontManager);
@@ -202,10 +204,10 @@ namespace RealmStudioX.WPF.ViewModels.Main
             ScaleViewModel = new MapScaleViewModel(_editor);
 
             // Regions Panel
-            RegionViewModel = new RegionPanelViewModel(_editor, assetManager);
+            RegionViewModel = new RegionPanelViewModel(_editor, _assetManager);
 
             // Drawing Panel
-            DrawingViewModel = new DrawingPanelViewModel(this, _editor, assetManager);
+            DrawingViewModel = new DrawingPanelViewModel(this, _editor, _assetManager);
 
             ImportViewModel = new ImportPanelViewModel(this);
 
@@ -218,6 +220,8 @@ namespace RealmStudioX.WPF.ViewModels.Main
             PerimeterExtractionService = new LandformPerimeterExtractionService();
 
             CelestialTextureResolver = new CelestialTextureResolver(this);
+
+            WorldGenerationService = new WorldGenerationService(this, _editor, _assetManager);
 
             _editor.SetLabelsViewModel(LabelsViewModel);
 
@@ -829,7 +833,18 @@ namespace RealmStudioX.WPF.ViewModels.Main
             dialog.ShowDialog();
         });
 
-        
+        // -------------------------
+        // Open World Generation Dialog
+        // -------------------------
+
+        public ICommand OpenWorldGenerationDialogCommand => new RelayCommand(async () =>
+        {
+            SelectionService.ClearSelection();
+            Editor.SetDrawingMode(MapDrawingMode.None);
+
+            await WorldGenerationService.GenerateWorldAsync();
+        });
+
         // -------------------------
         // Selection Commands
         // -------------------------

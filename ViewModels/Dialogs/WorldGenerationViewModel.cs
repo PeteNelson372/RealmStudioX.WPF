@@ -1,7 +1,7 @@
 ﻿using RealmStudioShapeRenderingLib;
-using RealmStudioX.Infrastructure;
-using RealmStudioX.WPF.ViewModels.Infrastructure;
 using RealmStudioX.WorldGeneration.WorldGeneration;
+using RealmStudioX.WPF.ViewModels.Infrastructure;
+using RealmStudioX.WPF.Views.Dialogs;
 using System.Windows.Input;
 
 namespace RealmStudioX.WPF.ViewModels.Dialogs;
@@ -59,22 +59,21 @@ public sealed class WorldGenerationViewModel : ViewModelBase
     public WorldGenerationSettings Settings => _settings;
 
     private WorldGenerationPreset _selectedPreset = WorldGenerationPreset.Temperate;
+
     public WorldGenerationPreset SelectedPreset
     {
-        get => _selectedPreset;
+        get => Settings.Preset;
         set
         {
-            if (SetProperty(ref _selectedPreset, value))
-            {
-                WorldGenerationPresetDefaults.Apply(_settings, value);
-                NotifySettingsChanged();
-            }
+            WorldGenerationPresetDefaults.Apply(_settings, value);
+            NotifySettingsChanged();
+
+            SetProperty(ref _selectedPreset, value);
         }
     }
 
 
-    private OceanCoveragePreset _oceanCoveragePresetValue =
-        OceanCoveragePreset.Moderate;
+    private OceanCoveragePreset _oceanCoveragePresetValue = OceanCoveragePreset.Moderate;
 
     public OceanCoveragePreset OceanCoveragePresetValue
     {
@@ -89,14 +88,14 @@ public sealed class WorldGenerationViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsOceanCoverageHigh));
                 OnPropertyChanged(nameof(IsOceanCoverageVeryHigh));
 
-                OceanCoverage = value switch
+                Settings.WorldPhysicalData.OceanCoverage = value switch
                 {
                     OceanCoveragePreset.VeryLow => 25.0,
                     OceanCoveragePreset.Low => 40.0,
                     OceanCoveragePreset.Moderate => 55.0,
                     OceanCoveragePreset.High => 70.0,
                     OceanCoveragePreset.VeryHigh => 85.0,
-                    _ => OceanCoverage
+                    _ => 55.0
                 };
             }
         }
@@ -141,111 +140,12 @@ public sealed class WorldGenerationViewModel : ViewModelBase
     }
 
 
-    private double _oceanCoverage = 60.0;
-    public double OceanCoverage
-    {
-        get => _oceanCoverage;
-        set
-        {
-            double boundedValue = Math.Clamp(value, 0.0, 100.0);
-            if (SetProperty(ref _oceanCoverage, boundedValue))
-                _settings.OceanCoverage = (float)boundedValue;
-        }
-    }
-
-    private double _averageSurfaceTemperature = 15.0;
-    public double AverageSurfaceTemperature
-    {
-        get => _averageSurfaceTemperature;
-        set
-        {
-            if (SetProperty(ref _averageSurfaceTemperature, value))
-                _settings.AverageSurfaceTemperature = (float)value;
-        }
-    }
-
-    private bool _generateNorthPolarIcecap = true;
-    public bool GenerateNorthPolarIcecap
-    {
-        get => _generateNorthPolarIcecap;
-        set
-        {
-            if (SetProperty(ref _generateNorthPolarIcecap, value))
-                _settings.GenerateNorthPolarIcecap = value;
-        }
-    }
-
-    private bool _generateSouthPolarIcecap = true;
-    public bool GenerateSouthPolarIcecap
-    {
-        get => _generateSouthPolarIcecap;
-        set
-        {
-            if (SetProperty(ref _generateSouthPolarIcecap, value))
-                _settings.GenerateSouthPolarIcecap = value;
-        }
-    }
-
-    private LandformDensity _continentDensity = LandformDensity.Moderate;
-    public LandformDensity ContinentDensity
-    {
-        get => _continentDensity;
-        set
-        {
-            if (SetProperty(ref _continentDensity, value))
-                _settings.ContinentDensity = value;
-        }
-    }
-
-    private LandformDensity _islandDensity = LandformDensity.Moderate;
-    public LandformDensity IslandDensity
-    {
-        get => _islandDensity;
-        set
-        {
-            if (SetProperty(ref _islandDensity, value))
-                _settings.IslandDensity = value;
-        }
-    }
-
-    private bool _includeArchipelagos = true;
-    public bool IncludeArchipelagos
-    {
-        get => _includeArchipelagos;
-        set
-        {
-            if (SetProperty(ref _includeArchipelagos, value))
-                _settings.IncludeArchipelagos = value;
-        }
-    }
-
-    private bool _includeAtolls = true;
-    public bool IncludeAtolls
-    {
-        get => _includeAtolls;
-        set
-        {
-            if (SetProperty(ref _includeAtolls, value))
-                _settings.IncludeAtolls = value;
-        }
-    }
-
-    private bool _generateHeightMap= true;
-    public bool GenerateHeightMap
-    {
-        get => _generateHeightMap;
-        set
-        {
-            if (SetProperty(ref _generateHeightMap, value))
-                _settings.GenerateHeightmap = value;
-        }
-    }
-
     public WorldGenerationSettings? Result { get; private set; }
 
     public ICommand RandomizeSettingsCommand { get; }
     public ICommand GenerateWorldCommand { get; }
     public ICommand CancelCommand { get; }
+    public ICommand OpenWorldPhysicalDataDialogCommand { get; }
 
     public event Action<bool?>? RequestClose;
 
@@ -254,6 +154,7 @@ public sealed class WorldGenerationViewModel : ViewModelBase
         RandomizeSettingsCommand = new RelayCommand(RandomizeSettings);
         GenerateWorldCommand = new RelayCommand(GenerateWorld);
         CancelCommand = new RelayCommand(Cancel);
+        OpenWorldPhysicalDataDialogCommand = new RelayCommand(OpenWorldPhysicalDataDialog);
     }
 
     private void RandomizeSettings()
@@ -276,10 +177,8 @@ public sealed class WorldGenerationViewModel : ViewModelBase
                 Random.Shared.Next(
                     Enum.GetValues<OceanCoveragePreset>().Length)];
 
-        AverageSurfaceTemperature += Random.Shared.NextDouble() * 10.0 - 5.0;
-
-        ContinentDensity = AvailableDensities[Random.Shared.Next(AvailableDensities.Length)];
-        IslandDensity = AvailableDensities[Random.Shared.Next(AvailableDensities.Length)];
+        Settings.ContinentDensity = AvailableDensities[Random.Shared.Next(AvailableDensities.Length)];
+        Settings.IslandDensity = AvailableDensities[Random.Shared.Next(AvailableDensities.Length)];
 
         _settings.Seed = Random.Shared.Next();
         OnPropertyChanged(nameof(Settings));
@@ -297,21 +196,15 @@ public sealed class WorldGenerationViewModel : ViewModelBase
         RequestClose?.Invoke(false);
     }
 
+    private void OpenWorldPhysicalDataDialog()
+    {
+        WorldPhysicalCharacteristicsDialog worldDataDlg = new(this);
+
+        bool? dialogResult = worldDataDlg.ShowDialog();
+    }
+
     private void NotifySettingsChanged()
     {
-        OceanCoverage = _settings.OceanCoverage;
-
-        OceanCoveragePresetValue = (OceanCoveragePreset)
-            (int)OceanCoverage;
-
-        AverageSurfaceTemperature = _settings.AverageSurfaceTemperature;
-        GenerateNorthPolarIcecap = _settings.GenerateNorthPolarIcecap;
-        GenerateSouthPolarIcecap = _settings.GenerateSouthPolarIcecap;
-        ContinentDensity = _settings.ContinentDensity;
-        IslandDensity = _settings.IslandDensity;
-        IncludeArchipelagos = _settings.IncludeArchipelagos;
-        IncludeAtolls = _settings.IncludeAtolls;
-        GenerateHeightMap = _settings.GenerateHeightmap;
         OnPropertyChanged(nameof(Settings));
     }
 }

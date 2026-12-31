@@ -394,42 +394,6 @@
 
                         </Button>
 
-                        <Button Style="{StaticResource FlatToolButtonDarker}"
-                                Click="SelectGeneratedLandformType_Click"
-                                Tag="{x:Static rendering:GeneratedLandformType.World}">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <!-- Checkmark -->
-                                <TextBlock
-                                       HorizontalAlignment="Left"
-                                       Width="16"
-                                       Margin="0,0,6,0"
-                                       Text="✔">
-
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Visibility" Value="Hidden"/>
-
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedLandformType}"
-                                                            Value="{x:Static rendering:GeneratedLandformType.World}">
-                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-
-                                        </Style>
-                                    </TextBlock.Style>
-
-                                </TextBlock>
-
-                                <!-- Label -->
-                                <TextBlock Text="World"/>
-
-                            </StackPanel>
-
-                        </Button>
-
                     </StackPanel>
                 </Border>
             </Popup>

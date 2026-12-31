@@ -1,5 +1,4 @@
-﻿using Emgu.CV;
-using RealmStudioShapeRenderingLib;
+﻿using RealmStudioShapeRenderingLib;
 using RealmStudioShapeRenderingLib.Logging;
 using RealmStudioX._3D.Views.Controls;
 using RealmStudioX.Core.Celestial;
@@ -11,7 +10,6 @@ using RealmStudioX.WPF.EditorUtilities;
 using RealmStudioX.WPF.ViewModels.Infrastructure;
 using RealmStudioX.WPF.ViewModels.Main;
 using RealmStudioX.WPF.Views.Dialogs;
-using SharpDX;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
